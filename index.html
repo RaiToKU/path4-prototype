@@ -2665,12 +2665,12 @@ function rr(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
-function bigTxtMeasure(ctx, r) {
+function bigNumWidth(ctx, r) {
   ctx.save();
   ctx.font = '700 112px "PingFang SC", "Helvetica Neue", sans-serif';
   const w = ctx.measureText(r.cov === null ? '—' : pct(r.cov)).width;
   ctx.restore();
-  return { width: w };
+  return w;
 }
 function wrapCanvasText(ctx, text, x, y, maxW, lineH) {
   let line = '', yy = y;
@@ -2704,7 +2704,7 @@ function drawSharePoster(pageNo) {
     ctx.fillText(r.cov === null ? '—' : pct(r.cov), 64, 316);
     ctx.fillStyle = '#1C1D20'; ctx.font = '700 38px "PingFang SC", "Helvetica Neue", sans-serif';
     const diffLabel = r.diff === null ? (r.cashFree ? '指定资源覆盖' : '') : (Math.abs(r.diff) < 0.05 ? '基本平衡' : `${dirWord(r.diff)} ${wan(r.diff)}`);
-    if (diffLabel) ctx.fillText(diffLabel, 64 + ctx.measureText(bigTxtMeasure(ctx, r)).width + 28, 300);
+    if (diffLabel) ctx.fillText(diffLabel, 64 + bigNumWidth(ctx, r) + 28, 300);
 
     const mw = W - 128, pw = r.cov === null ? 0 : Math.max(0, Math.min(100, r.cov)) / 100 * mw;
     ctx.fillStyle = '#F0F1F3'; rr(ctx, 64, 348, mw, 20, 10); ctx.fill();
