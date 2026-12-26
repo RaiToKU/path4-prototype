@@ -533,7 +533,7 @@ function pct(v) {
   return (Number.isInteger(r) ? String(r) : r.toFixed(1)) + '%';
 }
 function dirWord(diff) { return diff < -0.005 ? '短缺' : '富余'; }
-function diffText(diff) { return diff === null ? '—' : dirWord(diff) + ' ' + wan(diff); }
+function diffText(diff) { return diff === null ? '—' : Math.abs(diff) < 0.05 ? '基本平衡' : dirWord(diff) + ' ' + wan(diff); }
 function covSummaryText(r) {
   if (!r.active) return '当前全部目标本次均不安排金额；场景中的原规划保持不变，可随时恢复。';
   if (r.cashFree) return '当前预算下的通用现金需求为零，指定实物与已落实资金可覆盖对应安排。';
@@ -1882,7 +1882,7 @@ document.getElementById('p4Body').addEventListener('change', e => {
 document.getElementById('p4Dock').addEventListener('click', e => {
   const sv = e.target.closest('[data-p4-save]');
   if (sv) { s4.modal = sv.dataset.p4Save; renderP4(); return; }
-  if (e.target.closest('[data-p4-share]')) { s4.shareOpen = true; s4.shareImgs = null; s4.zoomIdx = null; s4.sharePart = 'goals'; renderP4(); }
+  if (e.target.closest('[data-p4-share]')) { document.getElementById('toast').classList.remove('is-show'); s4.shareOpen = true; s4.shareImgs = null; s4.zoomIdx = null; s4.sharePart = 'goals'; renderP4(); }
 });
 document.getElementById('p4ResetBtn').addEventListener('click', () => {
   s4.saveState = 'draft'; s4.modal = null; s4.collapsed = false; s4.layer = 'goals'; s4.sec = 'cover';
@@ -2637,6 +2637,7 @@ function flashP1Compare() {
 }
 
 function openWbSheet() {
+  document.getElementById('toast').classList.remove('is-show');
   document.querySelectorAll('.js-wb-ovl').forEach(x => x.remove());
   const host = document.getElementById('phone-1').querySelector('.ph-in');
   host.insertAdjacentHTML('beforeend', `<div class="ovl js-wb-ovl" data-wb-bg>
@@ -2663,6 +2664,13 @@ function rr(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r);
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
+}
+function bigTxtMeasure(ctx, r) {
+  ctx.save();
+  ctx.font = '700 112px "PingFang SC", "Helvetica Neue", sans-serif';
+  const w = ctx.measureText(r.cov === null ? '—' : pct(r.cov)).width;
+  ctx.restore();
+  return { width: w };
 }
 function wrapCanvasText(ctx, text, x, y, maxW, lineH) {
   let line = '', yy = y;
@@ -2695,8 +2703,8 @@ function drawSharePoster(pageNo) {
     ctx.fillStyle = '#B8651F'; ctx.font = '700 112px "PingFang SC", "Helvetica Neue", Arial, sans-serif';
     ctx.fillText(r.cov === null ? '—' : pct(r.cov), 64, 316);
     ctx.fillStyle = '#1C1D20'; ctx.font = '700 38px "PingFang SC", "Helvetica Neue", sans-serif';
-    const diffLabel = r.diff === null ? (r.cashFree ? '指定资源覆盖' : '') : `${dirWord(r.diff)} ${wan(r.diff)}`;
-    ctx.fillText(diffLabel, 330, 300);
+    const diffLabel = r.diff === null ? (r.cashFree ? '指定资源覆盖' : '') : (Math.abs(r.diff) < 0.05 ? '基本平衡' : `${dirWord(r.diff)} ${wan(r.diff)}`);
+    if (diffLabel) ctx.fillText(diffLabel, 64 + ctx.measureText(bigTxtMeasure(ctx, r)).width + 28, 300);
 
     const mw = W - 128, pw = r.cov === null ? 0 : Math.max(0, Math.min(100, r.cov)) / 100 * mw;
     ctx.fillStyle = '#F0F1F3'; rr(ctx, 64, 348, mw, 20, 10); ctx.fill();
