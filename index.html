@@ -340,6 +340,9 @@ button:active:not(:disabled) { opacity: .62; }
 .mini-pills button { height: 34px; padding: 0 14px; font-size: 12.5px; }
 .chip-btn { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 14px; border-radius: 18px; background: #F2F2F3; color: var(--t2); font-size: 12.5px; font-weight: 600; }
 .chip-btn:disabled { opacity: .4; }
+.chip-ai { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 38px; padding: 0 16px; border-radius: 19px; background: linear-gradient(160deg,#f2ac72,#eb9a59 55%,#dc8747); color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 2px 8px rgba(235,154,89,.28); white-space: nowrap; }
+.chip-ai:active:not(:disabled) { filter: brightness(.95); transform: scale(.98); opacity: 1; }
+.adj-ai-actions { display: flex; align-items: center; gap: 6px; }
 .entry-row { min-height: 56px; padding: 12px 16px; border-radius: 14px; }
 .link-line { min-height: 46px; padding: 0 14px; border-radius: 12px; }
 .pill-use { min-height: 36px; padding: 0 14px; font-size: 12px; }
@@ -1123,9 +1126,9 @@ function renderP2() {
       </div>
       <div class="adj-sw-row">
         <span class="tiny" style="white-space:nowrap">生成建议 · 不改原场景</span>
-        <button type="button" class="sw-wrap" role="switch" aria-checked="${s2.suggest ? 'true' : 'false'}" data-s2-suggest-switch>
-          <span>请智算帮我调整</span><span class="sw"></span>
-        </button>
+        ${s2.suggest
+          ? `<div class="adj-ai-actions"><button type="button" class="chip-btn" data-s2-suggest-run>重新生成</button><button type="button" class="chip-btn" data-s2-suggest-off>收起建议</button></div>`
+          : `<button type="button" class="chip-ai" data-s2-suggest-run>请智算帮我调整</button>`}
       </div>
     </section>
 
@@ -1185,9 +1188,10 @@ function s2GoalCardHTML(g, scale) {
     hint = `${scale}% 为本次教育总预算，可通过选择学校、节约生活费或两者结合调整，具体由你判断。`;
   }
   const lockSvg = `<span class="lock-ico" data-s2-lock="${g.id}" ${locked ? '' : 'hidden'} title="建议锁定状态；勾选「我想自己调整」后可拖动" aria-label="当前锁定"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg></span>`;
+  const changedVsRun = scale !== (state.run.scales[g.id] ?? 100);
   return `<div class="goal-card" style="--gc:${g.color};padding:11px 11px 10px" data-s2-card="${g.id}">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-      <button type="button" class="goal-name-btn" data-s2-detail="${g.id}">${esc(g.name)}<span class="chev">›</span></button>
+      <button type="button" class="goal-name-btn" data-s2-detail="${g.id}">${esc(g.name)}<span class="chev">›</span>${changedVsRun ? `<span class="goal-tag" style="color:var(--primary-dark);background:#FFF3E5;font-weight:600">已调整</span>` : ''}</button>
       <div style="display:flex;align-items:center;gap:6px">
         ${lockSvg}
         <output class="num" data-s2-out="${g.id}" style="font:700 16px Rubik,sans-serif;color:var(--primary-dark)">${scale}%</output>
@@ -1339,7 +1343,7 @@ function p2SelectNeighbor(dir) {
 let p2SugTimer = null;
 function p2ToggleSuggest(on) {
   if (on) {
-    const entry = { ...s2.draft };
+    const entry = s2.suggest ? { ...s2.suggest.entryScales } : { ...s2.draft };
     const sig = suggestSignature(entry, state.params);
     if (s2.savedCache && s2.savedCache.sig === sig) {
       s2.suggest = clone(s2.savedCache.data);
@@ -1351,15 +1355,21 @@ function p2ToggleSuggest(on) {
     }
     document.getElementById('p2Motto').textContent = MOTTO;
     document.getElementById('p2WaitOvl').hidden = false;
-    const btn = document.querySelector('[data-s2-suggest-switch]');
-    if (btn) btn.setAttribute('aria-checked', 'true');
     clearTimeout(p2SugTimer);
     p2SugTimer = setTimeout(() => {
       p2SugTimer = null;
       document.getElementById('p2WaitOvl').hidden = true;
-      s2.suggest = buildSuggestion(entry);
-      s2.draft = { ...(s2.suggest.edits[s2.suggest.active] || s2.suggest.rec[s2.suggest.active]) };
+      const sug = buildSuggestion(entry);
+      s2.suggest = sug;
+      // 一键直达首个推荐方案，减少一次切换操作
+      const recId = sug.order.find(id => id !== 'ORIGINAL') || 'ORIGINAL';
+      if (recId !== 'ORIGINAL') {
+        sug.active = recId;
+        if (!sug.visited.includes(recId)) sug.visited.push(recId);
+      }
+      s2.draft = { ...(sug.edits[recId] || sug.rec[recId]) };
       renderP2();
+      if (recId !== 'ORIGINAL') toast(`已生成 ${sug.order.length - 1} 个调整方案，已切到「${s2TabObj(recId).label}」，可左右切换比较`);
     }, 1400);
   } else {
     clearTimeout(p2SugTimer); p2SugTimer = null;
@@ -1379,7 +1389,8 @@ document.getElementById('p2WaitCancel').addEventListener('click', () => {
 });
 
 document.getElementById('p2Body').addEventListener('click', e => {
-  if (e.target.closest('[data-s2-suggest-switch]')) { p2ToggleSuggest(!s2.suggest); return; }
+  if (e.target.closest('[data-s2-suggest-run]')) { if (!p2SugTimer) p2ToggleSuggest(true); return; }
+  if (e.target.closest('[data-s2-suggest-off]')) { p2ToggleSuggest(false); return; }
   const mv = e.target.closest('[data-s2-move]');
   if (mv) { p2SelectNeighbor(+mv.dataset.s2Move); return; }
   if (e.target.closest('[data-s2-restore]')) {
@@ -3116,9 +3127,9 @@ async function runAutoDemo() {
   demoClick(document.querySelector('#phone-1 [data-p1-close]'));
   if (!await demoSleep(400, tok)) return;
 
-  demoSay('2/6 调整规划目标：开启「请智算帮我调整」生成预算假设');
+  demoSay('2/6 调整规划目标：点一下「请智算帮我调整」，直接生成预算假设');
   switchSoloTo(2, { replace: true });
-  demoClick(document.querySelector('#phone-2 [data-s2-suggest-switch]'));
+  demoClick(document.querySelector('#phone-2 [data-s2-suggest-run]'));
   await demoWait(() => !p2SugTimer, 3600, tok);
   if (tok !== demoToken) return;
   if (s2.suggest && s2.suggest.order.includes('PROTECT')) p2SelectTab('PROTECT');
