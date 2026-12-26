@@ -559,6 +559,7 @@ details.disc[open] > summary .chev { transform: rotate(90deg); }
           <div class="aright"><button type="button" id="p5DoneBtn">完成</button></div>
         </header>
         <div class="pbody" id="p5Body"></div>
+        <footer class="dock" id="p5Dock" hidden></footer>
         <div id="p5OvlRoot"></div>
       </div></div>
       <p class="u-cap"><b>规划用途子页</b> · 两级标签 · 锁定与净变化确认</p>
@@ -1105,7 +1106,7 @@ function renderP2() {
   const multi = order.length > 1;
   let fbText = '';
   if (!s2.suggest) {
-    fbText = s2.budgetEditing ? '已开启自己调整：拖动滑杆只改变本次假设，重新测算后生效。' : tabObj.baseDesc;
+    fbText = `${tabObj.baseDesc}拖动滑杆只改变本次假设，重新测算后生效。`;
   } else {
     fbText = s2.suggest.visited.length === 1 && active === 'ORIGINAL'
       ? `智算已为您准备了 ${s2.suggest.order.length - 1} 个调整方案，可逐个查看或直接比较。`
@@ -1150,7 +1151,7 @@ function renderP2() {
       </div>
       <div class="s2-toolbar">
         <button type="button" class="chip-btn" id="s2RestoreBtn" data-s2-restore ${sameScales(s, s2InitialScales()) ? 'disabled' : ''}>恢复初始值</button>
-        <button type="button" class="check-row" role="checkbox" aria-checked="${s2.budgetEditing ? 'true' : 'false'}" data-s2-edit-chk><span class="mcheck"></span><span>我想自己调整</span></button>
+        ${s2.suggest ? `<button type="button" class="check-row" role="checkbox" aria-checked="${s2.budgetEditing ? 'true' : 'false'}" data-s2-edit-chk><span class="mcheck"></span><span>我想自己调整</span></button>` : ''}
       </div>
     </section>
 
@@ -1175,7 +1176,7 @@ function renderP2() {
 
 function s2GoalCardHTML(g, scale) {
   const b = s2SliderBounds(g.id);
-  const locked = !s2.budgetEditing;
+  const locked = !!(s2.suggest && !s2.budgetEditing);
   const total = goalTotalWan(g.id, scale);
   let hint = '';
   if (g.id === 'GIFT') {
@@ -1188,7 +1189,8 @@ function s2GoalCardHTML(g, scale) {
     hint = `${scale}% 为本次教育总预算，可通过选择学校、节约生活费或两者结合调整，具体由你判断。`;
   }
   const lockSvg = `<span class="lock-ico" data-s2-lock="${g.id}" ${locked ? '' : 'hidden'} title="建议锁定状态；勾选「我想自己调整」后可拖动" aria-label="当前锁定"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg></span>`;
-  const changedVsRun = scale !== (state.run.scales[g.id] ?? 100);
+  const baseScales = s2.suggest ? (s2.suggest.entryScales || state.run.scales) : state.run.scales;
+  const changedVsRun = scale !== (baseScales[g.id] ?? 100);
   return `<div class="goal-card" style="--gc:${g.color};padding:11px 11px 10px" data-s2-card="${g.id}">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
       <button type="button" class="goal-name-btn" data-s2-detail="${g.id}">${esc(g.name)}<span class="chev">›</span>${changedVsRun ? `<span class="goal-tag" style="color:var(--primary-dark);background:#FFF3E5;font-weight:600">已调整</span>` : ''}</button>
@@ -1219,7 +1221,7 @@ function s2LiveUpdate(idChanged) {
     const amt = document.querySelector(`[data-s2-amt="${g.id}"]`);
     if (amt) amt.textContent = wan(goalTotalWan(g.id, val));
     const sl = document.querySelector(`[data-s2-slider="${g.id}"]`);
-    if (sl) { const b = s2SliderBounds(g.id); sl.style.cssText = rangeFill(val, b.min, b.max, b.minA, !s2.budgetEditing); }
+    if (sl) { const b = s2SliderBounds(g.id); sl.style.cssText = rangeFill(val, b.min, b.max, b.minA, !!(s2.suggest && !s2.budgetEditing)); }
     const hintEl = document.querySelector(`[data-s2-hint="${g.id}"]`);
     if (hintEl && g.id === 'GIFT') {
       const gc = giftCalc(val), b = s2SliderBounds('GIFT');
@@ -1359,21 +1361,35 @@ function p2ToggleSuggest(on) {
     p2SugTimer = setTimeout(() => {
       p2SugTimer = null;
       document.getElementById('p2WaitOvl').hidden = true;
+      s2.budgetEditing = false;
       const sug = buildSuggestion(entry);
       s2.suggest = sug;
-      // 一键直达首个推荐方案，减少一次切换操作
+      // 一键智算：直接采用首个推荐方案并重算，回到覆盖率页对照
       const recId = sug.order.find(id => id !== 'ORIGINAL') || 'ORIGINAL';
       if (recId !== 'ORIGINAL') {
         sug.active = recId;
         if (!sug.visited.includes(recId)) sug.visited.push(recId);
       }
       s2.draft = { ...(sug.edits[recId] || sug.rec[recId]) };
-      renderP2();
-      if (recId !== 'ORIGINAL') toast(`已生成 ${sug.order.length - 1} 个调整方案，已切到「${s2TabObj(recId).label}」，可左右切换比较`);
+      if (!sameScales(s2.draft, state.run.scales)) {
+        applyNewRun(s2.draft, state.params, state.assetDeltaWan, { keepSuggestion: true });
+        s1.preset = null;
+        s4.saveState = 'draft';
+        s1PresetSync();
+        renderP1(); renderP4(); renderP2();
+        if (viewMode === 'solo') { switchSoloTo(1, { replace: true }); flashP1Compare(); } else pulsePhone(1);
+        toast(recId !== 'ORIGINAL'
+          ? `已按「${s2TabObj(recId).label}」重新测算：覆盖率 ${pct(state.run.cov)}，可撤销或继续调整`
+          : `已重新测算：覆盖率 ${pct(state.run.cov)}`);
+      } else {
+        renderP2();
+        if (recId !== 'ORIGINAL') toast(`已生成 ${sug.order.length - 1} 个调整方案，已切到「${s2TabObj(recId).label}」，可左右切换比较`);
+      }
     }, 1400);
   } else {
     clearTimeout(p2SugTimer); p2SugTimer = null;
     document.getElementById('p2WaitOvl').hidden = true;
+    s2.budgetEditing = false;
     if (s2.suggest) {
       s2.draft = { ...(s2.suggest.edits['ORIGINAL'] || s2.suggest.entryScales) };
       s2.savedCache = { sig: suggestSignature(s2.suggest.entryScales, state.params), data: clone(s2.suggest) };
@@ -1600,7 +1616,7 @@ function p3Render() {
         </div>
         <div class="sheet-ft">
           <button type="button" class="btn btn-s" data-p3-reset>重置</button>
-          <button type="button" class="btn btn-p" data-p3-done>完成</button>
+          <button type="button" class="btn btn-p" data-p3-done>${p3IsDirty() ? '保存并重新测算' : '完成'}</button>
         </div>
       </div>
     </div>
@@ -1696,16 +1712,27 @@ function p3SyncLive() {
 
   document.querySelectorAll('[data-p3-cad]').forEach(b => b.classList.toggle('is-on', +b.dataset.p3Cad === p.cadence));
   document.getElementById('p3CadOut').textContent = `每 ${p.cadence} 个月`;
+  const doneBtn = document.querySelector('#p3OvlRoot [data-p3-done]');
+  if (doneBtn) doneBtn.textContent = p3IsDirty() ? '保存并重新测算' : '完成';
 }
 
 document.getElementById('p3BackBody').addEventListener('click', e => {
   if (e.target.closest('[data-p3-open]')) p3OpenSheet();
 });
+function p3Apply() {
+  p3ui.modal = null; p3ui.sheetOpen = false;
+  applyNewRun(state.run.scales, p3Draft, state.assetDeltaWan);
+  s1PresetSync(); renderP1();
+  p3Render();
+  if (viewMode === 'solo') { switchSoloTo(1, { replace: true }); flashP1Compare(); } else pulsePhone(1);
+  toast(`参数已生效并重新测算：覆盖率 ${pct(state.run.cov)}`);
+}
 document.getElementById('p3OvlRoot').addEventListener('click', e => {
   if (e.target.closest('[data-p3-open]')) { p3OpenSheet(); return; }
   const bg = e.target.closest('[data-p3-bg]');
   if (bg && e.target === bg) { p3TryClose(); return; }
-  if (e.target.closest('[data-p3-close]') || e.target.closest('[data-p3-done]')) { p3TryClose(); return; }
+  if (e.target.closest('[data-p3-close]')) { p3TryClose(); return; }
+  if (e.target.closest('[data-p3-done]')) { if (p3IsDirty()) p3Apply(); else p3TryClose(); return; }
   if (e.target.closest('[data-p3-reset]')) { p3Draft = { ...PARAM_DEF }; p3Render(); toast('已重置为默认参数（尚未提交）'); return; }
   if (e.target.closest('[data-p3-collapse]')) { p3ui.collapseRisk = !p3ui.collapseRisk; p3Render(); return; }
   const gt = e.target.closest('[data-p3-grace-tk]');
@@ -1727,14 +1754,7 @@ document.getElementById('p3OvlRoot').addEventListener('click', e => {
     const a = act.dataset.p3Mact;
     if (a === 'cancel') { p3ui.modal = null; p3Render(); }
     else if (a === 'discard') { p3Draft = clone(state.params); p3ui.modal = null; p3ui.sheetOpen = false; p3Render(); toast('已放弃本次参数修改'); }
-    else if (a === 'apply') {
-      p3ui.modal = null; p3ui.sheetOpen = false;
-      applyNewRun(state.run.scales, p3Draft, state.assetDeltaWan);
-      s1PresetSync(); renderP1();
-      p3Render();
-      if (viewMode === 'solo') { switchSoloTo(1, { replace: true }); flashP1Compare(); } else pulsePhone(1);
-      toast(`参数已生效并重新测算：覆盖率 ${pct(state.run.cov)}`);
-    }
+    else if (a === 'apply') { p3Apply(); }
     return;
   }
   if (e.target.closest('[data-p3-mclose]') && e.target.hasAttribute('data-p3-mclose')) { p3ui.modal = null; p3Render(); }
@@ -1811,7 +1831,7 @@ function renderP4() {
     if (s4.saveState === 'savedOnly') return `<button type="button" class="dock-status" disabled>已保存未开启追踪</button><button type="button" class="btn btn-p" data-p4-save="track">保存并开启追踪</button>`;
     return `<button type="button" class="btn btn-s" data-p4-share>分享报告</button><button type="button" class="dock-status" disabled>已开启追踪</button>`;
   })();
-  dock.innerHTML = `<div style="display:flex;gap:10px;align-items:center">${btnRow}</div><div class="tiny" style="text-align:center;width:100%;margin-top:6px;font-size:10px">每户每自然月最多一份报告 · 仅生效报告参与追踪</div>`;
+  dock.innerHTML = `<div style="display:flex;gap:10px;align-items:center">${btnRow}</div><div class="tiny" style="text-align:center;width:100%;margin-top:6px;font-size:10px">每户每自然月最多一份报告 · 保存将覆盖本月报告 · 仅生效报告参与追踪</div>`;
   renderP4Overlays();
 }
 
@@ -2055,9 +2075,26 @@ document.getElementById('p4Body').addEventListener('input', e => {
     drawWealthCurve();
   }
 });
+function p4Save(kind) {
+  if (kind === 'only') {
+    s4.saveState = 'savedOnly';
+    state.lastTrial = null;
+    s4.modal = null;
+    renderP4(); renderP6();
+    toast('报告保存成功，未开启追踪；原规划已停止追踪');
+  } else {
+    s4.saveState = 'tracking';
+    state.trackedRun = clone(state.run);
+    state.lastTrial = null;
+    s4.modal = null;
+    renderP4(); renderP6();
+    if (viewMode === 'solo') switchSoloTo(6); else pulsePhone(6);
+    toast('报告保存成功，已开启追踪');
+  }
+}
 document.getElementById('p4Dock').addEventListener('click', e => {
   const sv = e.target.closest('[data-p4-save]');
-  if (sv) { s4.modal = sv.dataset.p4Save; renderP4(); return; }
+  if (sv) { p4Save(sv.dataset.p4Save); return; }
   if (e.target.closest('[data-p4-share]')) { document.getElementById('toast').classList.remove('is-show'); s4.shareOpen = true; s4.shareImgs = null; s4.zoomIdx = null; s4.sharePart = 'goals'; renderP4(); }
 });
 document.getElementById('p4ResetBtn').addEventListener('click', () => {
@@ -2068,30 +2105,6 @@ document.getElementById('p4ResetBtn').addEventListener('click', () => {
   toast('已重置保存状态，可重新体验保存与追踪');
 });
 document.getElementById('p4OvlRoot').addEventListener('click', e => {
-  const bg = e.target.closest('[data-p4-mbg]');
-  if ((bg && e.target === bg) || e.target.closest('[data-p4-mclose]')) {
-    if (e.target.closest('[data-p4-mclose]') && !e.target.closest('button')) return;
-    s4.modal = null; renderP4(); return;
-  }
-  const conf = e.target.closest('[data-p4-mconfirm]');
-  if (conf) {
-    const kind = conf.dataset.p4Mconfirm;
-    if (kind === 'only') {
-      s4.saveState = 'savedOnly';
-      state.lastTrial = null;
-      s4.modal = { ok:'报告保存成功', text:'原规划已停止追踪，本次规划未开启追踪。' };
-      renderP4(); renderP6();
-    } else {
-      s4.saveState = 'tracking';
-      state.trackedRun = clone(state.run);
-      state.lastTrial = null;
-      s4.modal = { ok:'报告保存成功', text:'本次规划已开启追踪。', goTrack:true };
-      renderP4(); renderP6();
-    }
-    return;
-  }
-  if (e.target.closest('[data-p4-ok]')) { s4.modal = null; renderP4(); return; }
-  if (e.target.closest('[data-p4-goto-track]')) { s4.modal = null; renderP4(); if (viewMode === 'solo') switchSoloTo(6); else pulsePhone(6); return; }
   const sp = e.target.closest('[data-p4-share-part]');
   if (sp) { s4.sharePart = sp.dataset.p4SharePart; renderP4Overlays(); return; }
   if (e.target.closest('[data-p4-share-close]')) { s4.shareOpen = false; s4.shareImgs = null; s4.zoomIdx = null; renderP4Overlays(); return; }
@@ -2110,22 +2123,6 @@ document.getElementById('p4OvlRoot').addEventListener('click', e => {
 function renderP4Overlays() {
   const root = document.getElementById('p4OvlRoot');
   let h = '';
-  if (s4.modal) {
-    let title = '', text = '', btns = '', confirmKind = s4.modal;
-    if (s4.modal === 'only') {
-      title = '是否覆盖本月报告？';
-      text = '保存后将覆盖本月正在追踪的报告，并停止追踪原规划。本次规划不会开启追踪。';
-      btns = `<button type="button" class="btn btn-s" data-p4-mclose>取消</button><button type="button" class="btn btn-p" data-p4-mconfirm="only">确认保存</button>`;
-    } else if (s4.modal === 'track') {
-      title = '是否开启新规划的追踪？';
-      text = '本月已有的报告将被覆盖。保存后将停止追踪原规划，改为追踪新规划。';
-      btns = `<button type="button" class="btn btn-s" data-p4-mclose>取消</button><button type="button" class="btn btn-p" data-p4-mconfirm="track">保存并开启追踪</button>`;
-    } else if (s4.modal.ok) {
-      title = s4.modal.ok; text = s4.modal.text;
-      btns = s4.modal.goTrack ? `<button type="button" class="btn btn-s" data-p4-ok>留在报告</button><button type="button" class="btn btn-p" data-p4-goto-track>查看规划追踪</button>` : `<button type="button" class="btn btn-p btn-full" data-p4-ok>知道了</button>`;
-    }
-    h += `<div class="ovl ovl-center" data-p4-mbg><div class="dlg"><h3>${title}</h3><p>${text}</p><div class="dlg-btns">${btns}</div></div></div>`;
-  }
   if (s4.shareOpen) {
     const r = state.run;
     h += `<div class="ovl" style="background:#F2F3F5" data-p4-share-ovl>
@@ -2214,7 +2211,9 @@ function s5IsDirty() { return S5_ITEMS.some(i => s5.draftUse[i.id] !== s5.savedU
 
 function renderP5() {
   const body = document.getElementById('p5Body');
+  const dock = document.getElementById('p5Dock');
   if (s5.closed) {
+    if (dock) { dock.hidden = true; dock.innerHTML = ''; }
     body.innerHTML = `<div class="empty-reopen">
       <strong style="font-size:14px;color:var(--t1)">已返回调整规划目标</strong>
       <p class="muted" style="margin:8px 0 14px">用途草稿未改变已测算结果，修改须经“保存并重新测算”生效。</p>
@@ -2231,7 +2230,7 @@ function renderP5() {
   const dirty = s5IsDirty();
 
   body.innerHTML = `
-    ${dirty ? `<div class="dirty-bar">有未保存的用途修改 · 点左上角 ‹ 或「完成」将统一确认是否保存并重新测算</div>` : ''}
+    ${dirty ? `<div class="dirty-bar">有未保存的用途修改 · 点下方「保存并重新测算」生效，或点左上角 ‹ 放弃</div>` : ''}
     <div class="seg-tabs">
       <button type="button" class="${s5.l1==='asset'?'is-on':''}" data-p5-l1="asset">资产</button>
       <button type="button" class="${s5.l1==='debt'?'is-on':''}" data-p5-l1="debt">负债</button>
@@ -2258,6 +2257,15 @@ function renderP5() {
       <p class="tiny" style="margin:0;color:var(--t3)">· 普通金融资产默认用于通用目标；普通资产不能手动绑定养老。<br>· 场景已指定用于置换或传承的资产锁定且不重复调度。<br>· 所有既有负债的余额、月供与利息始终逐月计入测算。<br>· 实物资产按整笔变现核验；本演示覆盖率联动按通用金融资产口径估算。</p>
     </section>
   `;
+  if (dock) {
+    if (dirty) {
+      dock.hidden = false;
+      dock.innerHTML = `<button type="button" class="btn btn-s" data-p5-mact="discard">放弃修改</button><button type="button" class="btn btn-p" data-p5-mact="apply">保存并重新测算</button>`;
+    } else {
+      dock.hidden = true;
+      dock.innerHTML = '';
+    }
+  }
   renderP5Overlays();
 }
 
@@ -2309,6 +2317,28 @@ document.getElementById('p5Body').addEventListener('click', e => {
     s5.selId = it.id; renderP5Overlays();
   }
 });
+function p5Mact(a) {
+  if (a === 'stay') { s5.modal = false; renderP5(); }
+  else if (a === 'discard') {
+    s5.draftUse = { ...s5.savedUse };
+    s5.modal = false; s5.closed = true;
+    renderP5();
+    toast('已放弃本次用途修改');
+  } else if (a === 'apply') {
+    const prevDelta = state.assetDeltaWan || 0;
+    s5.savedUse = { ...s5.draftUse };
+    const delta = s5CalcAssetDelta(s5.savedUse);
+    const change = +(delta - prevDelta).toFixed(3);
+    s5.modal = false; s5.closed = false;
+    renderP5();
+    applyNewRun(state.run.scales, state.params, delta);
+    s1PresetSync(); renderP1();
+    if (viewMode === 'solo') switchSoloTo(1); else pulsePhone(1);
+    toast(Math.abs(change) < 0.001
+      ? `用途已保存并重新测算：本次调整未改变通用金融资产可用量，当前覆盖率 ${pct(state.run.cov)}`
+      : `用途已保存并重新测算：通用资金可用量变化 ${wan(change, true)}，当前覆盖率 ${pct(state.run.cov)}`);
+  }
+}
 document.getElementById('p5OvlRoot').addEventListener('click', e => {
   if (e.target.closest('[data-p5-sclose]') || (e.target.hasAttribute('data-p5-sbg'))) { s5.selId = null; renderP5Overlays(); return; }
   const ch = e.target.closest('[data-p5-choice]');
@@ -2317,31 +2347,12 @@ document.getElementById('p5OvlRoot').addEventListener('click', e => {
     s5.selId = null; renderP5(); return;
   }
   const act = e.target.closest('[data-p5-mact]');
-  if (act) {
-    const a = act.dataset.p5Mact;
-    if (a === 'stay') { s5.modal = false; renderP5(); }
-    else if (a === 'discard') {
-      s5.draftUse = { ...s5.savedUse };
-      s5.modal = false; s5.closed = true;
-      renderP5();
-      toast('已放弃本次用途修改');
-    } else if (a === 'apply') {
-      const prevDelta = state.assetDeltaWan || 0;
-      s5.savedUse = { ...s5.draftUse };
-      const delta = s5CalcAssetDelta(s5.savedUse);
-      const change = +(delta - prevDelta).toFixed(3);
-      s5.modal = false; s5.closed = false;
-      renderP5();
-      applyNewRun(state.run.scales, state.params, delta);
-      s1PresetSync(); renderP1();
-      if (viewMode === 'solo') switchSoloTo(1); else pulsePhone(1);
-      toast(Math.abs(change) < 0.001
-        ? `用途已保存并重新测算：本次调整未改变通用金融资产可用量，当前覆盖率 ${pct(state.run.cov)}`
-        : `用途已保存并重新测算：通用资金可用量变化 ${wan(change, true)}，当前覆盖率 ${pct(state.run.cov)}`);
-    }
-    return;
-  }
+  if (act) { p5Mact(act.dataset.p5Mact); return; }
   if (e.target.hasAttribute('data-p5-mbg')) { s5.modal = false; renderP5Overlays(); }
+});
+document.getElementById('p5Dock').addEventListener('click', e => {
+  const act = e.target.closest('[data-p5-mact]');
+  if (act) p5Mact(act.dataset.p5Mact);
 });
 
 /* ==================== 6. 持续追踪与历史报告 ==================== */
@@ -2472,10 +2483,7 @@ function trendSvg(series) {
 function renderP6Overlays() {
   const root = document.getElementById('p6OvlRoot');
   let h = '';
-  if (s6.subModal === 'replan') {
-    h += `<div class="ovl ovl-center" data-p6-mbg><div class="dlg"><h3>重新智算？</h3><p>调整前后的覆盖率可能无法直接比较；重算本身不会改变当前正在追踪的规划。</p>
-      <div class="dlg-btns"><button type="button" class="btn btn-s" data-p6-mclose>继续追踪</button><button type="button" class="btn btn-p" data-p6-mact="workbench">确认重算</button></div></div></div>`;
-  } else if (s6.subModal === 'help') {
+  if (s6.subModal === 'help') {
     h += `<div class="ovl ovl-center" data-p6-mbg><div class="dlg" style="text-align:left"><h3 style="text-align:left">更新日期与行情刷新</h3><p style="text-align:left">日终价格和最新已披露净值仅刷新对已确认目标的评估，不重新选档来掩盖缺口。保存并开启追踪时会核对估值日期与家庭资料时效；资料过期需先重新智算。</p><div class="dlg-btns"><button type="button" class="btn btn-p" data-p6-mclose>知道了</button></div></div></div>`;
   } else if (s6.subModal === 'del') {
     h += `<div class="ovl ovl-center" data-p6-mbg><div class="dlg"><h3>删除这份历史报告？</h3><p>删除后将无法恢复，不影响当前正在实施的规划和行动进度。</p>
@@ -2568,7 +2576,7 @@ document.getElementById('p6Chrome').addEventListener('click', e => {
   if (e.target.closest('[data-p6-back]')) { s6.innerView = null; renderP6(); }
 });
 document.getElementById('p6Dock').addEventListener('click', e => {
-  if (e.target.closest('[data-p6-replan]')) { s6.subModal = 'replan'; renderP6Overlays(); return; }
+  if (e.target.closest('[data-p6-replan]')) { s6.subModal = 'workbench'; renderP6Overlays(); return; }
   if (e.target.closest('[data-p6-goto-current]')) { s6.view = 'home'; renderP6(); return; }
 });
 document.getElementById('phone-6').addEventListener('click', e => {
@@ -2595,8 +2603,7 @@ document.getElementById('phone-6').addEventListener('click', e => {
   const act = e.target.closest('[data-p6-mact]');
   if (act) {
     const a = act.dataset.p6Mact;
-    if (a === 'workbench') { s6.subModal = 'workbench'; renderP6Overlays(); }
-    else if (a === 'confirmDel') {
+    if (a === 'confirmDel') {
       const targetId = s6.delTarget || (s6.archiveItem && s6.archiveItem.id);
       s6.history = s6.history.filter(h => h.id !== targetId);
       s6.subModal = null; s6.archiveItem = null; s6.view = 'history';
@@ -3127,21 +3134,14 @@ async function runAutoDemo() {
   demoClick(document.querySelector('#phone-1 [data-p1-close]'));
   if (!await demoSleep(400, tok)) return;
 
-  demoSay('2/6 调整规划目标：点一下「请智算帮我调整」，直接生成预算假设');
+  demoSay('2/6 调整规划目标：点一下「请智算帮我调整」，直接按推荐方案重算');
   switchSoloTo(2, { replace: true });
   demoClick(document.querySelector('#phone-2 [data-s2-suggest-run]'));
-  await demoWait(() => !p2SugTimer, 3600, tok);
-  if (tok !== demoToken) return;
-  if (s2.suggest && s2.suggest.order.includes('PROTECT')) p2SelectTab('PROTECT');
-  demoSay('优先保障：先守住教育等核心目标，弹性预算按比例折算');
-  if (!await demoSleep(2800, tok)) return;
-
-  demoSay('3/6 按此假设重新测算，结果回到覆盖率页对照');
-  demoClick(document.getElementById('p2RunBtn'));
-  await demoWait(() => document.getElementById('p2RunOvl').hidden && soloPhone === 1, 4000, tok);
+  await demoWait(() => !p2SugTimer && soloPhone === 1, 5000, tok);
   if (tok !== demoToken) return;
   flashP1Compare();
-  if (!await demoSleep(3200, tok)) return;
+  demoSay('3/6 结果回到覆盖率页：本轮预算与覆盖率前后对照，可撤销或继续调整');
+  if (!await demoSleep(3400, tok)) return;
 
   demoSay('4/6 智算参数与资产用途：只改本次假设，确认重算才生效');
   p3ReturnTo = 1; switchSoloTo(3, { replace: true });
@@ -3159,11 +3159,7 @@ async function runAutoDemo() {
   demoClick(document.querySelector('#phone-4 [data-p4-layer="goals"]'));
   if (!await demoSleep(1100, tok)) return;
   demoClick(document.querySelector('#phone-4 [data-p4-save="track"]'));
-  if (!await demoSleep(1300, tok)) return;
-  demoClick(document.querySelector('#phone-4 [data-p4-mconfirm="track"]'));
-  if (!await demoSleep(1300, tok)) return;
-  if (!demoClick(document.querySelector('#phone-4 [data-p4-goto-track]'))) switchSoloTo(6, { replace: true });
-  await demoWait(() => soloPhone === 6, 1500, tok);
+  await demoWait(() => soloPhone === 6, 2500, tok);
   if (tok !== demoToken) return;
 
   demoSay('6/6 持续追踪：保存与追踪分开，历史按月归档');
