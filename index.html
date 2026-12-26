@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
 <title>新版路径 4 · UI 设计</title>
 
 
@@ -298,6 +299,26 @@ body.mode-board .exp-bar .steps { display: none; }
   body.mode-solo .ph { width: 100%; max-width: none; height: calc(100vh - 38px); height: calc(100dvh - 38px); border-radius: 0; padding: 0; box-shadow: none; background: var(--bg-page); }
   body.mode-solo .ph-in { border-radius: 0; }
 }
+
+.exp-bar { height: 38px; }
+.exp-bar .step-btn { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.exp-bar .demo-btn { margin-left: 8px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #FFF3E8; color: #9c5626; white-space: nowrap; line-height: 1.2; }
+.exp-bar .demo-btn.is-running { background: #EB9A59; color: #fff; }
+.exp-bar .reset-btn { margin-left: 2px; font-size: 14px; }
+.demo-caption { position: fixed; z-index: 19000; transform: translateX(-50%); max-width: 340px; padding: 8px 13px; border-radius: 12px; background: rgba(28,29,32,.9); color: #fff; font-size: 12px; line-height: 1.5; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.18); pointer-events: none; backdrop-filter: blur(6px); }
+@keyframes cmpPulse { 0% { box-shadow: 0 0 0 0 rgba(235,154,89,.6); } 100% { box-shadow: 0 0 0 14px rgba(235,154,89,0); } }
+.cmp-highlight { animation: cmpPulse 1s ease-out 2; border: 1px solid #EB9A59 !important; }
+.wb-sheet-btns { display: flex; flex-direction: column; gap: 8px; padding: 4px 16px 16px; }
+.share-preview-img { width: 100%; display: block; border-radius: 10px; border: 1px solid #E7E6E4; background: #fff; margin-bottom: 8px; }
+body.mode-solo .toast { max-width: 330px; }
+@media (max-width: 560px) {
+  body.mode-solo .sbar { display: none; }
+  body.mode-solo .abar { padding-top: env(safe-area-inset-top, 0px); height: calc(48px + env(safe-area-inset-top, 0px)); }
+  body.mode-solo .dock { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  body.mode-solo .exp-bar { gap: 4px; padding: 0 8px; }
+  body.mode-solo .exp-bar .sw-btn { padding: 4px 10px; font-size: 11.5px; }
+  body.mode-solo .exp-bar .demo-btn { margin-left: 4px; padding: 4px 9px; font-size: 11.5px; }
+}
 </style>
 </head>
 <body>
@@ -307,15 +328,17 @@ body.mode-board .exp-bar .steps { display: none; }
     <button type="button" class="sw-btn" data-exp-mode="board">六屏总览</button>
   </div>
   <div class="steps" aria-label="快速切换页面">
-    <button type="button" class="step-btn is-on" data-solo-step="1">覆盖率</button>
-    <button type="button" class="step-btn" data-solo-step="2">调目标</button>
-    <button type="button" class="step-btn" data-solo-step="4">报告</button>
-    <button type="button" class="step-btn" data-solo-step="3">参数</button>
-    <button type="button" class="step-btn" data-solo-step="5">用途</button>
-    <button type="button" class="step-btn" data-solo-step="6">追踪</button>
+    <button type="button" class="step-btn is-on" data-solo-step="1">1 覆盖率</button>
+    <button type="button" class="step-btn" data-solo-step="2">2 调目标</button>
+    <button type="button" class="step-btn" data-solo-step="3">3 参数</button>
+    <button type="button" class="step-btn" data-solo-step="4">4 报告</button>
+    <button type="button" class="step-btn" data-solo-step="5">5 用途</button>
+    <button type="button" class="step-btn" data-solo-step="6">6 追踪</button>
   </div>
-  <button type="button" class="reset-btn" id="expResetBtn" title="恢复初始演示数据">↺ 重置</button>
+  <button type="button" class="demo-btn" id="expDemoBtn" title="约 50 秒自动走通完整体验流程">▶ 演示</button>
+  <button type="button" class="reset-btn" id="expResetBtn" title="重置演示数据" aria-label="重置演示数据">↺</button>
 </div>
+<div class="demo-caption" id="demoCaption" hidden aria-live="polite"></div>
 <div class="canvas">
   <div class="idea-line" aria-label="设计思想">
     <span class="idea-chip k1">共同实现 x · 硬约束优先</span>
@@ -550,8 +573,20 @@ function rangeFill(val, min, max, minAllowed = min, disabled = false) {
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 
 let toastTimer = null;
+function placeToast() {
+  const el = document.getElementById('toast');
+  if (viewMode !== 'solo') { el.style.left = ''; el.style.bottom = ''; return; }
+  const active = document.getElementById('phone-' + soloPhone);
+  if (!active) return;
+  const r = active.getBoundingClientRect();
+  const dock = active.querySelector(':scope > .ph-in > .dock') || active.querySelector('.dock');
+  const dockH = dock ? dock.getBoundingClientRect().height : 64;
+  el.style.left = Math.round(r.left + r.width / 2) + 'px';
+  el.style.bottom = Math.max(48, Math.round(window.innerHeight - (r.bottom - dockH - 12))) + 'px';
+}
 function toast(msg) {
   const el = document.getElementById('toast');
+  placeToast();
   el.textContent = msg;
   el.classList.add('is-show');
   clearTimeout(toastTimer);
@@ -1258,7 +1293,7 @@ document.getElementById('p2RunBtn').addEventListener('click', () => {
     s4.saveState = 'draft';
     s1PresetSync();
     renderP1(); renderP4();
-    pulsePhone(1);
+    if (viewMode === 'solo') { switchSoloTo(1, { replace: true }); flashP1Compare(); } else pulsePhone(1);
     toast(`重算完成：整体覆盖率 ${pct(state.run.cov)}，${state.run.diff === null ? '无需通用资金' : diffText(state.run.diff)}`);
   }, 1200);
 });
@@ -1525,7 +1560,7 @@ document.getElementById('p3OvlRoot').addEventListener('click', e => {
       applyNewRun(state.run.scales, p3Draft, state.assetDeltaWan);
       s1PresetSync(); renderP1();
       p3Render();
-      pulsePhone(1);
+      if (viewMode === 'solo') { switchSoloTo(1, { replace: true }); flashP1Compare(); } else pulsePhone(1);
       toast(`参数已生效并重新测算：覆盖率 ${pct(state.run.cov)}`);
     }
     return;
@@ -1847,7 +1882,7 @@ document.getElementById('p4Body').addEventListener('change', e => {
 document.getElementById('p4Dock').addEventListener('click', e => {
   const sv = e.target.closest('[data-p4-save]');
   if (sv) { s4.modal = sv.dataset.p4Save; renderP4(); return; }
-  if (e.target.closest('[data-p4-share]')) { s4.shareOpen = true; s4.sharePart = 'goals'; renderP4(); }
+  if (e.target.closest('[data-p4-share]')) { s4.shareOpen = true; s4.shareImgs = null; s4.zoomIdx = null; s4.sharePart = 'goals'; renderP4(); }
 });
 document.getElementById('p4ResetBtn').addEventListener('click', () => {
   s4.saveState = 'draft'; s4.modal = null; s4.collapsed = false; s4.layer = 'goals'; s4.sec = 'cover';
@@ -1880,8 +1915,16 @@ document.getElementById('p4OvlRoot').addEventListener('click', e => {
   if (e.target.closest('[data-p4-goto-track]')) { s4.modal = null; renderP4(); if (viewMode === 'solo') switchSoloTo(6); else pulsePhone(6); return; }
   const sp = e.target.closest('[data-p4-share-part]');
   if (sp) { s4.sharePart = sp.dataset.p4SharePart; renderP4Overlays(); return; }
-  if (e.target.closest('[data-p4-share-close]')) { s4.shareOpen = false; renderP4Overlays(); return; }
-  if (e.target.closest('[data-p4-share-confirm]')) { toast('已生成分享图片（演示）：未写入本地相册'); s4.shareOpen = false; renderP4Overlays(); return; }
+  if (e.target.closest('[data-p4-share-close]')) { s4.shareOpen = false; s4.shareImgs = null; s4.zoomIdx = null; renderP4Overlays(); return; }
+  if (e.target.closest('[data-p4-share-confirm]')) { generateShareImages(); return; }
+  if (e.target.closest('[data-p4-share-native]')) { shareImagesNative(); return; }
+  if (e.target.closest('[data-p4-share-download]')) { downloadShareImages(); return; }
+  const dlOne = e.target.closest('[data-p4-dl-one]');
+  if (dlOne) { downloadOneShareImage(+dlOne.dataset.p4DlOne); return; }
+  if (e.target.closest('[data-p4-share-regen]')) { s4.shareImgs = null; s4.zoomIdx = null; renderP4Overlays(); return; }
+  const zm = e.target.closest('[data-p4-zoom]');
+  if (zm) { s4.zoomIdx = +zm.dataset.p4Zoom; renderP4Overlays(); return; }
+  if (e.target.closest('[data-p4-zoom-close]') || (e.target.classList.contains('ovl') && e.target.hasAttribute('data-p4-zoombg'))) { s4.zoomIdx = null; renderP4Overlays(); return; }
 });
 function renderP4Overlays() {
   const root = document.getElementById('p4OvlRoot');
@@ -1905,7 +1948,7 @@ function renderP4Overlays() {
   if (s4.shareOpen) {
     const r = state.run;
     h += `<div class="ovl" style="background:#F2F3F5" data-p4-share-ovl>
-      <div class="ph-in" style="border-radius:0;background:#F2F3F5">
+      <div class="ph-in" style="width:100%;max-width:100%;flex:none;height:100%;border-radius:0;background:#F2F3F5">
         <div class="sbar"><span>9:41</span><span>5G ▰</span></div>
         <header class="abar" style="grid-template-columns:48px 1fr 48px"><button class="aback" data-p4-share-close aria-label="返回">←</button><h2 style="font-size:16px">分享报告</h2><div></div></header>
         <div class="p3-sw">
@@ -1913,8 +1956,9 @@ function renderP4Overlays() {
           <button type="button" data-p4-share-part="full" aria-pressed="${s4.sharePart==='full'}">完整报告</button>
         </div>
         <div class="pbody" style="padding-top:6px">
-          <p class="tiny" style="text-align:center;margin:0">${s4.sharePart === 'goals' ? '共 1 张长图 · 含目标达成五部分' : '共 2 张长图 · 追加行动方案'}</p>
-          <div class="share-page">
+          <p class="tiny" style="text-align:center;margin:0">${s4.shareImgs ? (s4.canNativeShare ? '已生成高清长图，可系统分享或长按图片保存' : '已生成高清长图，点击保存下载，也可长按图片保存') : (s4.sharePart === 'goals' ? '共 1 张长图 · 含目标达成' : '共 2 张长图 · 追加行动方案')}</p>
+          ${s4.shareImgs ? s4.shareImgs.map((src, i) => `<div style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:8px 10px;margin-top:8px;border:1px solid #ECEBEE"><img src="${src}" data-p4-zoom="${i}" alt="第 ${i + 1} 张缩略图" style="width:64px;height:116px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid #EFEFEF;flex:none;background:#fff"><div style="flex:1;min-width:0"><p style="margin:0 0 3px;font-size:13px;font-weight:600;color:var(--t1)">第 ${i + 1} 张 · ${i === 0 ? '目标达成' : '行动方案'}</p><p class="tiny" style="margin:0 0 6px">点图看大图，长按可保存</p><button type="button" class="cmp-link" data-p4-dl-one="${i}">下载本张</button></div></div>`).join('') : ''}
+          ${s4.shareImgs ? '' : `<div class="share-page">
             <div class="share-brand"><strong style="color:#9c5626">多闻 · 智算报告</strong><span>2026年09月 · 测算日 2026-08-31</span></div>
             <div class="center-cov" style="padding-top:2px">规划覆盖率 <strong>${pct(r.cov)}</strong></div>
             <p class="tiny" style="text-align:center;margin:6px 0 8px">${esc(covSummaryText(r))}</p>
@@ -1922,13 +1966,26 @@ function renderP4Overlays() {
             ${GOALS.slice(0,3).map(g => `<div class="kv-row" style="font-size:11px;padding:5px 0"><span>${g.name}</span><span class="num">${wan(goalTotalWan(g.id, r.scales[g.id]))}</span></div>`).join('')}
             <p style="text-align:center;font-size:9px;color:#B4B3B1;margin:10px 0 0">在多闻 APP 中查看最新规划进展 · 第 1 / ${s4.sharePart==='goals'?1:2} 张</p>
           </div>
-          ${s4.sharePart === 'full' ? `<div class="share-page"><div class="share-brand"><strong style="color:#9c5626">多闻 · 行动方案</strong><span>第 2 / 2 张</span></div><div class="kv-row"><span>近期行动</span><span>3 项重点安排</span></div><div class="kv-row"><span>资金留存</span><span class="num">安全垫约 ${wan(cushionWan(r.params))}</span></div><p style="text-align:center;font-size:9px;color:#B4B3B1;margin:8px 0 0">在多闻 APP 中查看最新规划进展</p></div>` : ''}
+          ${s4.sharePart === 'full' ? `<div class="share-page"><div class="share-brand"><strong style="color:#9c5626">多闻 · 行动方案</strong><span>第 2 / 2 张</span></div><div class="kv-row"><span>近期行动</span><span>3 项重点安排</span></div><div class="kv-row"><span>资金留存</span><span class="num">安全垫约 ${wan(cushionWan(r.params))}</span></div><p style="text-align:center;font-size:9px;color:#B4B3B1;margin:8px 0 0">在多闻 APP 中查看最新规划进展</p></div>` : ''}`}
         </div>
-        <footer class="dock" style="flex-direction:column;align-items:stretch;gap:7px">
+        <footer class="dock" style="flex-direction:column;align-items:stretch;gap:${s4.shareImgs ? 4 : 7}px;padding-top:${s4.shareImgs ? 8 : 12}px;padding-bottom:${s4.shareImgs ? 8 : 12}px">
           <p class="tiny" style="margin:0;text-align:center">报告包含家庭财务信息，请留意分享对象。</p>
-          <button type="button" class="btn btn-p btn-full" data-p4-share-confirm>确认分享</button>
+          ${s4.shareImgs ? `
+            <div style="display:flex;gap:8px">
+              <button type="button" class="btn btn-p" style="flex:1" ${s4.canNativeShare ? 'data-p4-share-native' : 'data-p4-share-download'}>${s4.canNativeShare ? '系统分享' : '保存图片'}</button>
+              ${s4.canNativeShare ? `<button type="button" class="btn btn-s" style="flex:1" data-p4-share-download>下载</button>` : ''}
+            </div>
+            <button type="button" class="btn btn-s btn-full" data-p4-share-regen>重新选择内容范围</button>
+          ` : `<button type="button" class="btn btn-p btn-full" data-p4-share-confirm>生成分享长图</button>`}
         </footer>
       </div>
+    </div>`;
+  }
+  if (s4.zoomIdx !== null && s4.zoomIdx !== undefined && s4.shareImgs && s4.shareImgs[s4.zoomIdx]) {
+    h += `<div class="ovl" style="background:rgba(20,21,24,.88);z-index:60;display:flex;flex-direction:column;padding:12px" data-p4-zoombg>
+      <div style="display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:8px"><span style="font-size:12px">第 ${s4.zoomIdx + 1} 张 · 点空白处关闭</span><button type="button" style="color:#fff;font-size:22px;line-height:1;padding:4px 8px" data-p4-zoom-close aria-label="关闭大图">×</button></div>
+      <div style="flex:1;overflow-y:auto;border-radius:10px"><img src="${s4.shareImgs[s4.zoomIdx]}" style="width:100%;display:block;border-radius:10px" alt="大图预览"></div>
+      <button type="button" class="btn btn-p btn-full" style="margin-top:10px;flex:none" data-p4-dl-one="${s4.zoomIdx}">保存这张图片</button>
     </div>`;
   }
   root.innerHTML = h;
@@ -2221,7 +2278,7 @@ function renderP6Overlays() {
       <div class="dlg-btns"><button type="button" class="btn btn-s" data-p6-mclose>取消</button><button type="button" class="btn btn-danger" data-p6-mact="confirmDel">确认删除</button></div></div></div>`;
   } else if (s6.subModal === 'workbench') {
     h += `<div class="ovl" style="background:var(--bg-page)" data-p6-wb>
-      <div class="ph-in" style="border-radius:0">
+      <div class="ph-in" style="width:100%;max-width:100%;flex:none;height:100%;border-radius:0">
         <header class="abar" style="grid-template-columns:44px 1fr 44px"><button class="aback" data-p6-mclose aria-label="关闭">‹</button><h2 style="font-size:16px">场景工作台核对</h2><div></div></header>
         <div class="pbody">
           <p class="muted" style="margin:2px 0 10px">重新智算前请先核对场景与目标金额；取消或退出时，原规划继续生效。</p>
@@ -2382,7 +2439,20 @@ document.addEventListener('click', e => {
     return;
   }
   if (e.target.closest('[data-jump-workbench]')) {
+    if (viewMode === 'solo') { openWbSheet(); return; }
     toast('家庭资料或场景已变化时需重新核对后再测算');
+    return;
+  }
+  if (e.target.closest('[data-wb-close]') || (e.target.classList.contains('ovl') && e.target.hasAttribute('data-wb-bg'))) {
+    document.querySelectorAll('.js-wb-ovl').forEach(x => x.remove());
+    return;
+  }
+  const wbAct = e.target.closest('[data-wb-act]');
+  if (wbAct) {
+    const a = wbAct.dataset.wbAct;
+    document.querySelectorAll('.js-wb-ovl').forEach(x => x.remove());
+    if (a === 'adjust') switchSoloTo(2);
+    else if (a === 'track') switchSoloTo(6);
     return;
   }
   const lsClose = e.target.closest('[data-local-share-close]');
@@ -2408,10 +2478,15 @@ let soloPhone = 1;
 let p3ReturnTo = 1;
 let p5ReturnTo = 4;
 
-function switchSoloTo(n) {
+function switchSoloTo(n, opts) {
   soloPhone = n;
   document.body.classList.remove('mode-board');
   document.body.classList.add('mode-solo');
+  document.querySelectorAll('.js-wb-ovl').forEach(x => x.remove());
+  if (('#/' + n) !== location.hash) {
+    const m = (opts && opts.replace) ? 'replaceState' : 'pushState';
+    try { history[m](null, '', '#/' + n); } catch (e) { location.hash = '#/' + n; }
+  }
   document.querySelectorAll('.phones-grid .unit').forEach((unit, idx) => {
     unit.classList.toggle('is-active', idx + 1 === n);
   });
@@ -2426,16 +2501,37 @@ function switchSoloTo(n) {
     renderP4();
   }
   window.scrollTo(0, 0);
+  placeToast();
+  placeDemoCaption();
 }
 
-function setBoardMode() {
+function setBoardMode(opts) {
   viewMode = 'board';
   document.body.classList.remove('mode-solo');
   document.body.classList.add('mode-board');
   document.querySelectorAll('.phones-grid .unit').forEach(unit => unit.classList.add('is-active'));
   document.querySelectorAll('[data-exp-mode]').forEach(b => b.classList.toggle('is-on', b.dataset.expMode === 'board'));
+  if (location.hash !== '#/board') {
+    const m = (opts && opts.replace) ? 'replaceState' : 'pushState';
+    try { history[m](null, '', '#/board'); } catch (e) {}
+  }
+  placeToast();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+document.addEventListener('click', e => {
+  if (viewMode !== 'board' || window.__demoRunning) return;
+  if (e.target.closest('button, input, label, select')) return;
+  const abar = e.target.closest('.abar');
+  if (!abar) return;
+  const ph = abar.closest('.ph');
+  if (!ph) return;
+  const n = +ph.id.replace('phone-', '');
+  viewMode = 'solo';
+  if (n === 3) p3ReturnTo = 1;
+  if (n === 5) p5ReturnTo = 4;
+  switchSoloTo(n, { replace: true });
+});
 
 document.getElementById('expBar').addEventListener('click', e => {
   const m = e.target.closest('[data-exp-mode]');
@@ -2454,6 +2550,8 @@ document.getElementById('expBar').addEventListener('click', e => {
     return;
   }
   if (e.target.closest('#expResetBtn')) {
+    stopDemo(true);
+    try { history.replaceState(null, '', '#/1'); } catch (err) {}
     location.reload();
   }
 });
@@ -2463,7 +2561,7 @@ const _p3RenderFlow = p3Render;
 p3Render = function () {
   _p3RenderFlow();
   if (viewMode === 'solo' && soloPhone === 3 && !p3ui.sheetOpen && !p3ui.modal) {
-    switchSoloTo(p3ReturnTo);
+    switchSoloTo(p3ReturnTo, { replace: true });
   }
 };
 const _renderP5Flow = renderP5;
@@ -2471,7 +2569,7 @@ renderP5 = function () {
   _renderP5Flow();
   if (viewMode === 'solo' && soloPhone === 5 && s5.closed) {
     s5.closed = false;
-    switchSoloTo(p5ReturnTo);
+    switchSoloTo(p5ReturnTo, { replace: true });
   }
 };
 // Escape 在参数抽屉关闭时同样回到来源页
@@ -2481,11 +2579,367 @@ document.addEventListener('keydown', e => {
   }
 });
 
-viewMode = 'solo';
-switchSoloTo(1);
+function syncFromLocation() {
+  const h = location.hash || '#/1';
+  if (h === '#/board') { if (viewMode !== 'board') setBoardMode({ replace: true }); return; }
+  const n = parseInt(h.replace(/^#\//, ''), 10);
+  if (n >= 1 && n <= 6) {
+    if (viewMode === 'solo' && soloPhone === n) return;
+    viewMode = 'solo';
+    if (n === 3) p3ReturnTo = 1;
+    if (n === 5) p5ReturnTo = 4;
+    switchSoloTo(n, { replace: true });
+  }
+}
+window.addEventListener('popstate', syncFromLocation);
+window.addEventListener('hashchange', syncFromLocation);
+window.addEventListener('resize', () => { placeToast(); placeDemoCaption(); });
+
+if (location.hash === '#/board') {
+  setBoardMode({ replace: true });
+} else {
+  const n0 = parseInt((location.hash || '').replace(/^#\//, ''), 10);
+  const startN = (n0 >= 1 && n0 <= 6) ? n0 : 1;
+  viewMode = 'solo';
+  if (startN === 3) p3ReturnTo = 1;
+  if (startN === 5) p5ReturnTo = 4;
+  switchSoloTo(startN, { replace: true });
+  try { history.replaceState(null, '', '#/' + startN); } catch (e) {}
+}
+
+
+/* ==================== 体验增强：对比高亮 / 返回面板 / 分享长图 / 自动演示 ==================== */
+let demoToken = 0;
+let demoProgrammatic = false;
+
+function flashP1Compare() {
+  setTimeout(() => {
+    if (viewMode !== 'solo' || soloPhone !== 1) return;
+    const tbl = document.querySelector('#phone-1 .cmp-table');
+    const card = tbl ? tbl.closest('.card') : null;
+    if (!card) return;
+    card.classList.remove('cmp-highlight');
+    void card.offsetWidth;
+    card.classList.add('cmp-highlight');
+    card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    setTimeout(() => card.classList.remove('cmp-highlight'), 2300);
+  }, 60);
+}
+
+function openWbSheet() {
+  document.querySelectorAll('.js-wb-ovl').forEach(x => x.remove());
+  const host = document.getElementById('phone-1').querySelector('.ph-in');
+  host.insertAdjacentHTML('beforeend', `<div class="ovl js-wb-ovl" data-wb-bg>
+    <div class="sheet" style="max-height:64%">
+      <div class="sheet-handle"></div>
+      <div class="sheet-hd"><h3>返回场景核对</h3><button type="button" class="sheet-x" data-wb-close aria-label="关闭">×</button></div>
+      <div class="pbody" style="padding-top:4px">
+        <p class="muted" style="margin:0 0 12px;line-height:1.7">完整流程会先回到「场景工作台」核对家庭资料与场景开关。本线上原型聚焦智算测算、报告与追踪链路，你可以直接前往：</p>
+      </div>
+      <div class="wb-sheet-btns">
+        <button type="button" class="btn btn-p btn-full" data-wb-act="adjust">去调整规划目标</button>
+        <button type="button" class="btn btn-s btn-full" data-wb-act="track">查看持续追踪</button>
+        <button type="button" class="btn btn-s btn-full" data-wb-close>留在当前页</button>
+      </div>
+    </div>
+  </div>`);
+}
+
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function wrapCanvasText(ctx, text, x, y, maxW, lineH) {
+  let line = '', yy = y;
+  for (const ch of String(text || '')) {
+    if (ctx.measureText(line + ch).width > maxW && line) { ctx.fillText(line, x, yy); line = ch; yy += lineH; }
+    else line += ch;
+  }
+  if (line) ctx.fillText(line, x, yy);
+  return yy;
+}
+function drawSharePoster(pageNo) {
+  const r = state.run;
+  const W = 750, H = pageNo === 1 ? 1380 : 920;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#F2F3F5'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#FFFFFF'; rr(ctx, 32, 32, W - 64, H - 64, 28); ctx.fill();
+
+  ctx.fillStyle = '#9C5626'; ctx.font = '700 28px "PingFang SC", "Helvetica Neue", sans-serif';
+  ctx.fillText(pageNo === 1 ? '多闻 · 智算报告' : '多闻 · 行动方案', 64, 96);
+  ctx.fillStyle = '#8A8D92'; ctx.font = '22px "PingFang SC", "Helvetica Neue", sans-serif';
+  ctx.fillText(pageNo === 1 && s4.sharePart === 'full' ? '2026年09月 · 第 1 / 2 张' : (pageNo === 1 ? '2026年09月 · 测算日 2026-08-31' : '2026年09月 · 第 2 / 2 张'), 430, 96);
+
+  ctx.strokeStyle = '#F0EFEE'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(64, 128); ctx.lineTo(W - 64, 128); ctx.stroke();
+
+  if (pageNo === 1) {
+    ctx.fillStyle = '#5F6368'; ctx.font = '24px "PingFang SC", "Helvetica Neue", sans-serif';
+    ctx.fillText('财务目标整体覆盖率', 64, 186);
+    ctx.fillStyle = '#B8651F'; ctx.font = '700 112px "PingFang SC", "Helvetica Neue", Arial, sans-serif';
+    ctx.fillText(r.cov === null ? '—' : pct(r.cov), 64, 316);
+    ctx.fillStyle = '#1C1D20'; ctx.font = '700 38px "PingFang SC", "Helvetica Neue", sans-serif';
+    const diffLabel = r.diff === null ? (r.cashFree ? '指定资源覆盖' : '') : `${dirWord(r.diff)} ${wan(r.diff)}`;
+    ctx.fillText(diffLabel, 330, 300);
+
+    const mw = W - 128, pw = r.cov === null ? 0 : Math.max(0, Math.min(100, r.cov)) / 100 * mw;
+    ctx.fillStyle = '#F0F1F3'; rr(ctx, 64, 348, mw, 20, 10); ctx.fill();
+    if (pw > 0) { ctx.fillStyle = '#EB9A59'; rr(ctx, 64, 348, pw, 20, 10); ctx.fill(); }
+
+    ctx.fillStyle = '#5F6368'; ctx.font = '24px "PingFang SC", "Helvetica Neue", sans-serif';
+    wrapCanvasText(ctx, covSummaryText(r), 64, 408, mw, 38);
+
+    ctx.fillStyle = '#1C1D20'; ctx.font = '700 28px "PingFang SC", "Helvetica Neue", sans-serif';
+    ctx.fillText('各目标预算安排', 64, 516);
+    ctx.fillStyle = '#8A8D92'; ctx.font = '22px "PingFang SC", "Helvetica Neue", sans-serif';
+    ctx.fillText('共同实现比例（预算比例）', W - 340, 516);
+
+    GOALS.forEach((g, i) => {
+      const y = 550 + i * 122;
+      const s = r.scales[g.id] ?? 100;
+      ctx.fillStyle = '#FAFAFB'; rr(ctx, 64, y, mw, 104, 18); ctx.fill();
+      ctx.fillStyle = g.color; rr(ctx, 64, y, 8, 104, 4); ctx.fill();
+      ctx.fillStyle = '#1C1D20'; ctx.font = '600 27px "PingFang SC", "Helvetica Neue", sans-serif';
+      ctx.fillText(g.name, 88, y + 44);
+      ctx.fillStyle = '#8A8D92'; ctx.font = '21px "PingFang SC", "Helvetica Neue", sans-serif';
+      ctx.fillText(`原预算 ${wan(g.base)} · 预算比例 ${s}%`, 88, y + 80);
+      ctx.fillStyle = '#1C1D20'; ctx.font = '700 34px "PingFang SC", "Helvetica Neue", Arial, sans-serif';
+      const t = wan(goalTotalWan(g.id, s));
+      ctx.fillText(t, W - 64 - ctx.measureText(t).width - 24, y + 64);
+    });
+
+    const py = 550 + GOALS.length * 122 + 12;
+    ctx.fillStyle = '#FFF7F0'; rr(ctx, 64, py, mw, 108, 18); ctx.fill();
+    ctx.fillStyle = '#9C5626'; ctx.font = '600 24px "PingFang SC", "Helvetica Neue", sans-serif';
+    ctx.fillText(`消费上浮 ${r.params.uplift}% · 现金留存 ${r.params.cashMonths} 个月 · 再平衡 ${r.params.cadence} 个月`, 86, py + 44);
+    ctx.fillStyle = '#5F6368'; ctx.font = '22px "PingFang SC", "Helvetica Neue", sans-serif';
+    ctx.fillText(`安全垫约 ${wan(cushionWan(r.params))} · 过桥上限 ${wan(r.params.bridgeLimit)}`, 86, py + 82);
+  } else {
+    ctx.fillStyle = '#1C1D20'; ctx.font = '700 30px "PingFang SC", "Helvetica Neue", sans-serif';
+    ctx.fillText('近期行动建议', 64, 190);
+    const items = [
+      ['核对教育阶段投入与备款', `${wan(10)} · 按确认预算与缴费月份执行`],
+      ['月末核对家庭安全垫余额', `${wan(cushionWan(r.params))} · 不足部分优先用当月结余补足`],
+      ['检查持仓期限与风险档', 'C3 内 · 用款临近组合按规则降档']
+    ];
+    items.forEach((it, i) => {
+      const y = 224 + i * 136;
+      ctx.fillStyle = '#FAFAFB'; rr(ctx, 64, y, W - 128, 112, 18); ctx.fill();
+      ctx.strokeStyle = '#EB9A59'; ctx.lineWidth = 3; rr(ctx, 88, y + 34, 30, 30, 6); ctx.stroke();
+      ctx.fillStyle = '#1C1D20'; ctx.font = '600 26px "PingFang SC", "Helvetica Neue", sans-serif';
+      ctx.fillText(it[0], 136, y + 48);
+      ctx.fillStyle = '#8A8D92'; ctx.font = '22px "PingFang SC", "Helvetica Neue", sans-serif';
+      ctx.fillText(it[1], 136, y + 86);
+    });
+
+    const cy = 224 + items.length * 136 + 24;
+    ctx.fillStyle = '#FFF7F0'; rr(ctx, 64, cy, W - 128, 150, 20); ctx.fill();
+    ctx.fillStyle = '#9C5626'; ctx.font = '700 28px "PingFang SC", "Helvetica Neue", sans-serif';
+    ctx.fillText(`当前整体覆盖率 ${pct(r.cov)} · ${r.diff === null ? '指定资源覆盖' : dirWord(r.diff) + ' ' + wan(r.diff)}`, 88, cy + 52);
+    ctx.fillStyle = '#5F6368'; ctx.font = '23px "PingFang SC", "Helvetica Neue", sans-serif';
+    wrapCanvasText(ctx, '行动清单仅记录核对进度，不会自动发起交易；如需调整目标或资产用途，请回到测算页面重新验证。', 88, cy + 98, W - 176, 34);
+  }
+
+  ctx.fillStyle = '#9A9C9F'; ctx.font = '20px "PingFang SC", "Helvetica Neue", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('演示原型 · 数据为虚构示例，不构成投资建议', W / 2, H - 56);
+  ctx.textAlign = 'left';
+  return cv;
+}
+
+function canvasToBlob(cv) {
+  return new Promise(res => cv.toBlob(b => res(b), 'image/png'));
+}
+async function generateShareImages() {
+  const pages = s4.sharePart === 'full' ? [1, 2] : [1];
+  const blobs = await Promise.all(pages.map(p => canvasToBlob(drawSharePoster(p))));
+  s4.shareBlobs = blobs;
+  s4.shareImgs = blobs.map(b => URL.createObjectURL(b));
+  try {
+    s4.canNativeShare = !!(navigator.canShare && pages.every((p, i) => navigator.canShare({ files: [new File([blobs[i]], `智算报告-${i + 1}.png`, { type: 'image/png' })] })));
+  } catch (e) { s4.canNativeShare = false; }
+  await Promise.all(s4.shareImgs.map(src => new Promise(r => { const im = new Image(); im.onload = r; im.onerror = r; im.src = src; })));
+  renderP4Overlays();
+}
+function downloadOneShareImage(i) {
+  if (!s4.shareBlobs || !s4.shareBlobs[i]) return;
+  const url = URL.createObjectURL(s4.shareBlobs[i]);
+  const a = document.createElement('a');
+  a.href = url; a.download = `智算优化版报告-${s4.sharePart === 'full' ? i + 1 : 1}.png`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function downloadShareImages() {
+  if (!s4.shareBlobs) return;
+  s4.shareBlobs.forEach((_, i) => downloadOneShareImage(i));
+  toast('已开始下载报告图片');
+}
+async function shareImagesNative() {
+  if (!s4.shareBlobs) return;
+  const files = s4.shareBlobs.map((b, i) => new File([b], `智算报告-${i + 1}.png`, { type: 'image/png' }));
+  try {
+    await navigator.share({ title: '多闻 · 智算报告', text: `规划覆盖率 ${pct(state.run.cov)}`, files });
+  } catch (err) {
+    if (err && err.name !== 'AbortError') downloadShareImages();
+  }
+}
+
+function demoSay(text) {
+  const cap = document.getElementById('demoCaption');
+  if (!text) { cap.hidden = true; return; }
+  cap.hidden = false;
+  cap.textContent = text;
+  placeDemoCaption();
+}
+function placeDemoCaption() {
+  const cap = document.getElementById('demoCaption');
+  if (!cap || cap.hidden || !window.__demoRunning) return;
+  const active = document.getElementById('phone-' + soloPhone);
+  if (!active) return;
+  const r = active.getBoundingClientRect();
+  const dock = active.querySelector(':scope > .ph-in > .dock') || active.querySelector('.dock');
+  const dockH = dock ? dock.getBoundingClientRect().height : 64;
+  cap.style.left = Math.round(r.left + r.width / 2) + 'px';
+  cap.style.bottom = Math.max(46, Math.round(window.innerHeight - (r.bottom - dockH - 10))) + 'px';
+  cap.style.maxWidth = Math.round(Math.min(340, r.width - 28)) + 'px';
+}
+function setDemoBtn(running) {
+  const b = document.getElementById('expDemoBtn');
+  b.classList.toggle('is-running', running);
+  b.textContent = running ? '■ 停止' : '▶ 演示';
+}
+function stopDemo(silent) {
+  demoToken++;
+  window.__demoRunning = false;
+  setDemoBtn(false);
+  demoSay('');
+  if (!silent) toast('已停止自动演示，可自由体验');
+}
+function demoClick(el) {
+  if (!el) return false;
+  demoProgrammatic = true;
+  try { el.click(); } finally { demoProgrammatic = false; }
+  return true;
+}
+function demoSleep(ms, tok) {
+  return new Promise(resolve => {
+    const end = performance.now() + ms;
+    function tick() {
+      if (tok !== demoToken) return resolve(false);
+      if (performance.now() >= end) return resolve(true);
+      setTimeout(tick, 60);
+    }
+    tick();
+  });
+}
+async function demoWait(cond, timeoutMs, tok) {
+  const end = performance.now() + (timeoutMs || 4000);
+  while (performance.now() < end) {
+    if (tok !== demoToken) return false;
+    if (cond()) return true;
+    await demoSleep(80, tok);
+  }
+  return cond();
+}
+
+async function runAutoDemo() {
+  if (viewMode !== 'solo') switchSoloTo(1, { replace: true });
+  else switchSoloTo(1, { replace: true });
+  window.__demoRunning = true;
+  setDemoBtn(true);
+  const tok = ++demoToken;
+
+  demoSay('1/6 规划覆盖率：共同实现比例 x 代表目标预算能兑现多少');
+  if (!await demoSleep(1600, tok)) return;
+  demoClick(document.querySelector('#phone-1 [data-p1-help]'));
+  if (!await demoSleep(2400, tok)) return;
+  demoClick(document.querySelector('#phone-1 [data-p1-close]'));
+  demoSay('同一本家庭月账，统筹现金、资产与过桥的资金影响');
+  demoClick(document.querySelector('#phone-1 [data-p1-impact]'));
+  if (!await demoSleep(2600, tok)) return;
+  demoClick(document.querySelector('#phone-1 [data-p1-close]'));
+  if (!await demoSleep(400, tok)) return;
+
+  demoSay('2/6 调整规划目标：开启「请智算帮我调整」生成预算假设');
+  switchSoloTo(2, { replace: true });
+  demoClick(document.querySelector('#phone-2 [data-s2-suggest-switch]'));
+  await demoWait(() => !p2SugTimer, 3600, tok);
+  if (tok !== demoToken) return;
+  if (s2.suggest && s2.suggest.order.includes('PROTECT')) p2SelectTab('PROTECT');
+  demoSay('优先保障：先守住教育等核心目标，弹性预算按比例折算');
+  if (!await demoSleep(2800, tok)) return;
+
+  demoSay('3/6 按此假设重新测算，结果回到覆盖率页对照');
+  demoClick(document.getElementById('p2RunBtn'));
+  await demoWait(() => document.getElementById('p2RunOvl').hidden && soloPhone === 1, 4000, tok);
+  if (tok !== demoToken) return;
+  flashP1Compare();
+  if (!await demoSleep(3200, tok)) return;
+
+  demoSay('4/6 智算参数与资产用途：只改本次假设，确认重算才生效');
+  p3ReturnTo = 1; switchSoloTo(3, { replace: true });
+  if (!await demoSleep(2300, tok)) return;
+  p3ui.sheetOpen = false; p3ui.modal = null; p3Draft = clone(state.params); p3Render();
+  if (!await demoSleep(300, tok)) return;
+  demoSay('规划用途：调整资产参与通用调配的比例，不碰锁定资产');
+  p5ReturnTo = 1; switchSoloTo(5, { replace: true });
+  if (!await demoSleep(2400, tok)) return;
+
+  demoSay('5/6 智算报告：查看行动方案，任何覆盖水平都可保存');
+  switchSoloTo(4, { replace: true });
+  demoClick(document.querySelector('#phone-4 [data-p4-layer="actions"]'));
+  if (!await demoSleep(2200, tok)) return;
+  demoClick(document.querySelector('#phone-4 [data-p4-layer="goals"]'));
+  if (!await demoSleep(1100, tok)) return;
+  demoClick(document.querySelector('#phone-4 [data-p4-save="track"]'));
+  if (!await demoSleep(1300, tok)) return;
+  demoClick(document.querySelector('#phone-4 [data-p4-mconfirm="track"]'));
+  if (!await demoSleep(1300, tok)) return;
+  if (!demoClick(document.querySelector('#phone-4 [data-p4-goto-track]'))) switchSoloTo(6, { replace: true });
+  await demoWait(() => soloPhone === 6, 1500, tok);
+  if (tok !== demoToken) return;
+
+  demoSay('6/6 持续追踪：保存与追踪分开，历史按月归档');
+  switchSoloTo(6, { replace: true });
+  if (!s6.netOn) demoClick(document.querySelector('#p6Body [data-p6-net]'));
+  if (!await demoSleep(2500, tok)) return;
+  demoClick(document.querySelector('#p6Chrome [data-p6-view="history"]'));
+  if (!await demoSleep(2300, tok)) return;
+  demoClick(document.querySelector('#p6Chrome [data-p6-view="home"]'));
+  demoSay('演示结束 · 现在可以自由点击体验，顶部 ↺ 可重置');
+  if (!await demoSleep(3400, tok)) return;
+  stopDemo(true);
+}
+
+document.getElementById('expDemoBtn').addEventListener('click', () => {
+  if (window.__demoRunning) { stopDemo(); return; }
+  try { sessionStorage.setItem('p4_autodemo_start', '1'); } catch (e) {}
+  try { history.replaceState(null, '', '#/1'); } catch (e) {}
+  location.reload();
+});
+
+document.addEventListener('click', e => {
+  if (!window.__demoRunning || demoProgrammatic) return;
+  if (e.target.closest('#expBar')) return;
+  stopDemo();
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && window.__demoRunning) stopDemo();
+});
 
 // 初次渲染
 s1PresetSync();
+window.addEventListener('load', () => {
+  let startDemo = false;
+  try { startDemo = sessionStorage.getItem('p4_autodemo_start') === '1'; sessionStorage.removeItem('p4_autodemo_start'); } catch (e) {}
+  if (startDemo) setTimeout(() => runAutoDemo(), 350);
+});
 renderP1();
 renderP2();
 renderP4();
