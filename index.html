@@ -1,0 +1,2496 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新版路径 4 · UI 设计</title>
+
+
+
+<style>
+:root {
+  --primary: #EB9A59;
+  --primary-dark: #9c5626;
+  --orange-deep: #a85c28;
+  --bg-page: #F2F3F5;
+  --card: #FFFFFF;
+  --border: #E7E6E4;
+  --fill: #EDEFF1;
+  --t1: #141518;
+  --t2: #303133;
+  --t3: #606266;
+  --t4: #909399;
+  --warn: #FFAA00;
+  --danger: #F56C6C;
+  --blue: #2E6FB5;
+  --purple: #6553D6;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: #EDEEF0; color: var(--t2); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; overflow-x: hidden; }
+button, input, select { font: inherit; }
+button { cursor: pointer; border: 0; background: none; color: inherit; padding: 0; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid #b86931; outline-offset: 2px; }
+.num, .rubik { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+/* 外层仅保留极细的设计思想提示与 6 台手机 */
+.canvas { max-width: 1216px; margin: 0 auto; padding: 24px 20px 36px; }
+.idea-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-bottom: 24px; }
+.idea-chip { padding: 5px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 600; letter-spacing: .2px; }
+.idea-chip.k1 { color: #9c5626; background: #FFF4EA; border: 1px solid #F3D8C2; }
+.idea-chip.k2 { color: #2E6FB5; background: #EDF4FD; border: 1px solid #D5E5F8; }
+.idea-chip.k3 { color: #6553D6; background: #F2EEFC; border: 1px solid #E1D8F9; }
+.idea-arrow { color: #B7B8BC; font-size: 12px; }
+.phones-grid { display: grid; grid-template-columns: repeat(3, 372px); justify-content: center; align-items: start; gap: 30px 26px; }
+@media (max-width: 1199px) { .phones-grid { grid-template-columns: repeat(2, minmax(0, 372px)); } }
+@media (max-width: 799px) { .phones-grid { grid-template-columns: minmax(0, 372px); } .canvas { padding: 16px 10px 28px; } }
+.unit { min-width: 0; }
+.u-cap { margin-top: 11px; text-align: center; font-size: 12px; color: #5F6368; line-height: 1.5; }
+.u-cap b { color: var(--t1); font-weight: 600; }
+
+/* 手机外框 */
+.ph { height: 792px; background: #1C1D20; border-radius: 44px; padding: 7px; box-shadow: 0 16px 36px rgba(20,21,24,.14), 0 2px 6px rgba(20,21,24,.08); transition: box-shadow .3s; }
+.ph.is-pulse { box-shadow: 0 0 0 4px rgba(235,154,89,.65), 0 18px 38px rgba(235,154,89,.25); }
+.ph-in { height: 100%; background: var(--bg-page); border-radius: 37px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.sbar { flex: none; height: 27px; padding: 6px 20px 0; display: flex; justify-content: space-between; align-items: center; background: #fff; font-size: 11px; font-weight: 600; color: var(--t1); }
+.sbar span:last-child { font-size: 10px; letter-spacing: .3px; }
+.abar { flex: none; height: 48px; padding: 0 12px; background: #fff; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-bottom: 1px solid rgba(231,230,228,.6); }
+.aright { justify-self: end; }
+.aright button { white-space: nowrap; }
+.abar h2 { white-space: nowrap; }
+.abar h2 { margin: 0; text-align: center; font-size: 16px; font-weight: 600; color: var(--t1); }
+.aback { justify-self: start; }
+.abar-sub { margin-top: 1px; font-size: 10px; font-weight: 400; color: var(--t4); text-align: center; }
+.aback { height: 40px; display: flex; align-items: center; justify-content: flex-start; font-size: 24px; color: var(--t2); padding-left: 6px; }
+.aright { display: flex; justify-content: flex-end; align-items: center; padding-right: 4px; }
+.aright button { font-size: 12px; color: var(--primary-dark); font-weight: 600; padding: 5px 2px; }
+.aright .muted-btn { color: var(--t4); font-weight: 400; font-size: 11px; }
+.pbody { flex: 1; min-height: 0; overflow-y: auto; padding: 13px 13px 18px; position: relative; scrollbar-width: none; }
+.pbody::-webkit-scrollbar { display: none; }
+.dock { flex: none; display: flex; gap: 10px; padding: 9px 14px 11px; background: #fff; border-top: 1px solid var(--border); align-items: center; position: relative; z-index: 12; }
+.btn { min-height: 46px; border-radius: 23px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 0 14px; transition: filter .15s; }
+.btn:active:not(:disabled) { filter: brightness(.97); }
+.btn-p { flex: 1.25; background: linear-gradient(160deg,#f2ac72,#eb9a59 55%,#dc8747); color: #fff; }
+.btn-s { flex: 1; background: #f4f1ed; color: var(--primary-dark); }
+.btn-o { background: #fff; color: var(--primary-dark); border: 1px solid #f3d8c2; font-weight: 600; }
+.btn-danger { background: #fef0f0; color: var(--danger); }
+.btn-full { width: 100%; flex: none; }
+.btn:disabled, .btn-dis { opacity: .5; }
+.dock-status { flex: 1; min-height: 46px; border-radius: 23px; background: #EDEFF1; color: var(--t4); font-size: 12.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 6px; }
+.dock-subnote { position: absolute; top: -18px; left: 0; right: 0; text-align: center; font-size: 10px; color: var(--t4); pointer-events: none; }
+
+/* 通用卡片与组件 */
+.card { background: var(--card); border-radius: 14px; padding: 13px 14px; margin-bottom: 11px; box-shadow: 0 2px 10px rgba(20,21,24,.035); }
+.card-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; color: var(--t1); }
+.muted { color: var(--t3); font-size: 11.5px; line-height: 1.55; }
+.tiny { font-size: 10.5px; color: var(--t4); line-height: 1.5; }
+.grade-pills { display: flex; gap: 6px; margin-bottom: 11px; background: #E7E9EC; padding: 3px; border-radius: 11px; }
+.grade-pills button { flex: 1; min-height: 30px; border-radius: 9px; font-size: 11.5px; color: var(--t3); font-weight: 500; }
+.grade-pills button.is-on { background: #fff; color: var(--primary-dark); font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+
+/* 覆盖率大卡 */
+.cov-label { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600; color: var(--t1); }
+.cov-label small { font-weight: 500; font-size: 10.5px; color: var(--primary-dark); background: #fff5ec; padding: 2px 7px; border-radius: 8px; }
+.cov-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 9px 0 10px; flex-wrap: wrap; }
+.cov-num { font: 700 38px/1.1 Rubik, sans-serif; color: var(--orange-deep); letter-spacing: -.5px; }
+.cov-amt { display: inline-flex; align-items: baseline; gap: 5px; }
+.cov-amt small { font-size: 11.5px; color: var(--primary-dark); }
+.cov-amt b { font: 700 34px/1.1 Rubik, sans-serif; color: var(--t1); letter-spacing: -.5px; }
+.cov-meter { height: 9px; border-radius: 8px; background: var(--fill); overflow: hidden; position: relative; }
+.cov-meter i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg,#f2ac72,#d98240); transition: width .25s; }
+.cov-summary { margin-top: 9px; font-size: 11.5px; color: var(--t3); line-height: 1.6; }
+.link-line { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 10px; border-radius: 10px; background: #fff8f1; color: var(--primary-dark); font-size: 12px; font-weight: 600; }
+
+/* 对比表 */
+.cmp-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.cmp-head strong { font-size: 13px; color: var(--t1); }
+.cmp-link { font-size: 11.5px; color: var(--primary-dark); font-weight: 600; padding: 4px 6px; border-radius: 8px; background: #fff8f1; white-space: nowrap; }
+.cmp-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11.5px; }
+.cmp-table th, .cmp-table td { padding: 5px 0; text-align: right; font-weight: 500; }
+.cmp-table th:first-child, .cmp-table td:first-child { text-align: left; color: var(--t3); width: 32%; }
+.cmp-table thead th { color: var(--t4); font-size: 11px; }
+.cmp-table td.hl { color: var(--primary-dark); font-weight: 700; }
+
+/* 目标预算卡 */
+.goal-card { margin-bottom: 9px; padding: 11px 12px; border-radius: 13px; background: #fff; box-shadow: 0 2px 8px rgba(20,21,24,.035); border-left: 3px solid var(--gc); }
+.goal-row { display: flex; align-items: center; gap: 8px; }
+.goal-main { flex: 1; min-width: 0; }
+.goal-name { font-size: 13.5px; font-weight: 600; color: var(--t1); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.goal-tag { font-size: 10px; font-weight: 600; color: var(--gc); background: color-mix(in srgb, var(--gc) 10%, white); padding: 1px 6px; border-radius: 6px; }
+.bpair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 7px; font-size: 11px; color: var(--t3); }
+.bpair span:last-child { text-align: right; }
+.bpair b { display: block; margin-top: 2px; font: 500 14px/1.3 Rubik, "Noto Sans SC", sans-serif; color: var(--t2); }
+.bpair span:last-child b { font-size: 16px; font-weight: 600; color: var(--t1); }
+.garrow { flex: none; width: 34px; height: 52px; border-left: 1px solid #F1F0EE; color: var(--gc); font: 600 26px/1 Rubik, sans-serif; display: grid; place-items: center; }
+.gnote { margin-top: 6px; font-size: 11px; line-height: 1.5; color: var(--gc); }
+
+/* 开关 / 滑杆 / 锁 */
+.sw-wrap { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 11.5px; color: var(--t2); white-space: nowrap; user-select: none; }
+.sw { width: 34px; height: 20px; border-radius: 12px; background: #c6cbd1; padding: 3px; display: flex; align-items: center; transition: background .18s; flex: none; }
+.sw::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.15); transition: transform .18s; }
+.sw-wrap[aria-checked="true"] .sw { background: #ad602c; justify-content: flex-end; }
+input[type="range"].rng { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 6px; background: #EDEFF1; margin: 10px 0 2px; display: block; }
+input[type="range"].rng::-webkit-slider-thumb { -webkit-appearance: none; width: 19px; height: 19px; border-radius: 50%; background: #fff; border: 2px solid #EB9A59; box-shadow: 0 1px 4px rgba(0,0,0,.14); cursor: pointer; }
+input[type="range"].rng::-moz-range-thumb { width: 19px; height: 19px; border-radius: 50%; background: #fff; border: 2px solid #EB9A59; cursor: pointer; }
+input[type="range"].rng:disabled::-webkit-slider-thumb { border-color: #C6CBD1; box-shadow: none; cursor: default; }
+.range-ends { display: flex; justify-content: space-between; font-size: 10px; color: var(--t4); margin-top: 3px; }
+
+/* 调整页 */
+.adj-top { background: #fff; border-radius: 14px; padding: 12px 13px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(20,21,24,.035); }
+.adj-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.adj-nums span { font-size: 11px; color: var(--t3); display: block; }
+.adj-nums strong { display: block; margin-top: 3px; font-size: 17px; color: var(--t1); font-weight: 700; }
+.adj-sw-row { margin-top: 10px; padding-top: 8px; border-top: 1px solid #F2F1EF; display: flex; align-items: center; justify-content: space-between; }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.pager-arrow { width: 32px; height: 32px; border-radius: 50%; background: #F5F4F2; color: var(--primary-dark); font-size: 20px; line-height: 1; display: grid; place-items: center; }
+.pager-arrow:disabled { color: #C9CACE; background: #F4F4F5; }
+.pager-name { font-size: 15px; font-weight: 700; color: var(--t1); }
+.pager-name small { font-size: 11px; color: var(--t4); font-weight: 500; margin-left: 4px; }
+.sug-fb { font-size: 11.5px; color: var(--t3); line-height: 1.55; min-height: 34px; }
+.cmp-entry { display: flex; justify-content: flex-end; margin-top: 4px; }
+.entry-row { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #fff; border-radius: 13px; margin-bottom: 9px; font-size: 13px; font-weight: 600; color: var(--t1); box-shadow: 0 2px 8px rgba(20,21,24,.03); }
+.entry-row small { display: block; font-weight: 400; font-size: 11px; color: var(--t3); margin-top: 3px; }
+.entry-arrow { color: var(--primary-dark); font-size: 18px; font-weight: 400; }
+.adj-tools { display: flex; align-items: center; gap: 10px; font-size: 11px; }
+.adj-tools button { color: var(--primary-dark); font-size: 11px; font-weight: 600; }
+.adj-tools button:disabled { color: var(--t4); font-weight: 400; }
+.chk-inline { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--t2); cursor: pointer; }
+.chk-inline input { accent-color: #EB9A59; margin: 0; width: 14px; height: 14px; }
+.lock-ico { display: inline-grid; place-items: center; width: 16px; height: 16px; color: #909399; }
+.q-btn { flex: none; width: 22px; height: 22px; border: 1px solid #dfbd9e; border-radius: 50%; background: #fffaf6; color: #9c5626; font: 700 12px/1 Rubik, sans-serif; display: inline-grid; place-items: center; }
+.sld-row { display: flex; align-items: center; gap: 9px; margin-top: 8px; }
+.sld-row .rng { margin: 0; flex: 1; min-width: 0; }
+.sld-detail { flex: none; width: 28px; height: 28px; border: 1px solid #dfbd9e; border-radius: 50%; background: #fffaf6; color: #9c5626; font-size: 20px; line-height: 1; display: grid; place-items: center; padding-bottom: 3px; }
+.rule-hint { margin-top: 7px; font-size: 10.8px; line-height: 1.5; color: #865830; background: #fff8f1; border-radius: 8px; padding: 6px 8px; }
+.pending-est { margin-top: 7px; font-size: 11px; color: #b86931; background: #fff8f1; border-radius: 8px; padding: 6px 9px; }
+
+/* 弹层、底部 Sheet、对话框 */
+.ovl { position: absolute; inset: 0; z-index: 40; background: rgba(20,21,24,.4); display: flex; align-items: flex-end; justify-content: center; }
+.ovl-center { align-items: center; padding: 18px; }
+.sheet { width: 100%; max-height: 90%; background: #fff; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -8px 30px rgba(0,0,0,.12); }
+.sheet-handle { width: 36px; height: 4px; border-radius: 4px; background: #DDDCE0; margin: 8px auto 0; flex: none; }
+.sheet-hd { flex: none; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 48px; padding: 0 8px; border-bottom: 1px solid #F2F1EF; background: #fff; }
+.sheet-hd h3 { grid-column: 2; margin: 0; font-size: 15px; font-weight: 600; color: var(--t1); text-align: center; }
+.sheet-x { grid-column: 3; width: 36px; height: 36px; font-size: 22px; color: var(--t3); justify-self: end; }
+.sheet-bd { flex: 1; min-height: 0; overflow-y: auto; padding: 13px 14px 16px; scrollbar-width: none; }
+.sheet-bd::-webkit-scrollbar { display: none; }
+.sheet-ft { flex: none; padding: 10px 14px 12px; border-top: 1px solid var(--border); background: #fff; display: flex; gap: 9px; }
+.dlg { width: 100%; background: #fff; border-radius: 20px; padding: 19px 18px 16px; box-shadow: 0 14px 40px rgba(0,0,0,.18); }
+.dlg h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--t1); text-align: center; }
+.dlg p { margin: 0 0 16px; font-size: 12.5px; color: var(--t3); line-height: 1.65; text-align: center; }
+.dlg-btns { display: flex; gap: 9px; }
+.dlg-btns .btn { flex: 1; min-height: 42px; font-size: 12.5px; padding: 0 8px; }
+.dlg-stack { margin-top: 8px; text-align: center; }
+.dlg-stack button { font-size: 12px; color: var(--t3); padding: 6px 12px; }
+.kv-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 8px 0; border-bottom: 1px solid #F3F2F0; font-size: 12px; line-height: 1.5; }
+.kv-row:last-child { border-bottom: 0; }
+.kv-row span:first-child { color: var(--t3); flex: none; }
+.kv-row b, .kv-row span:last-child { color: var(--t1); font-weight: 500; text-align: right; }
+
+/* 智算报告 */
+.p3-sw { flex: none; display: flex; padding: 4px 12px 7px; background: #fff; }
+.p3-sw button { flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--t3); background: #f5f4f2; border: 1px solid #f1ebe5; }
+.p3-sw button:first-child { border-radius: 20px 0 0 20px; }
+.p3-sw button:last-child { border-radius: 0 20px 20px 0; }
+.p3-sw button[aria-pressed="true"] { background: #fff1e5; border-color: #ecc8ac; color: #9d5221; font-weight: 600; }
+.p3-badge { width: 17px; height: 17px; border-radius: 50%; display: inline-grid; place-items: center; font: 600 11px/1 Rubik, sans-serif; color: #62666c; background: #e4e5e7; }
+.p3-sw button[aria-pressed="true"] .p3-badge { background: #a75b26; color: #fff; }
+.rep-nav { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); padding: 0 5px; background: #fff; border-bottom: 1px solid var(--border); }
+.rep-nav button { height: 36px; font-size: 10.8px; color: var(--t3); position: relative; white-space: nowrap; }
+.rep-nav button.is-on { color: var(--primary-dark); font-weight: 600; }
+.rep-nav button.is-on::after { content: ''; position: absolute; left: 16%; right: 16%; bottom: 0; height: 2px; border-radius: 2px; background: var(--primary); }
+.mini-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.mini-pills button { padding: 5px 11px; border-radius: 999px; font-size: 11.5px; color: var(--t3); background: #EDEFF1; }
+.mini-pills button.is-on { color: var(--primary-dark); background: #FFF1E5; font-weight: 600; border: 1px solid #f3d8c2; }
+.quote-line { font-size: 13px; color: #9c5626; line-height: 1.6; font-weight: 600; margin-bottom: 10px; }
+.center-cov { text-align: center; padding: 8px 0 4px; font-size: 14px; font-weight: 600; color: var(--t1); }
+.center-cov strong { font-size: 26px; color: var(--orange-deep); margin-left: 6px; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; }
+.alloc-bar { display: flex; height: 12px; border-radius: 8px; overflow: hidden; margin: 10px 0 8px; }
+.alloc-leg { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; font-size: 10.8px; color: var(--t3); }
+.alloc-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+.task-row { padding: 9px 0; border-bottom: 1px solid #F3F2F0; }
+.task-row:last-child { border-bottom: 0; }
+.task-row label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 12.5px; color: var(--t1); font-weight: 600; }
+.task-row label b { margin-left: auto; font-size: 12px; color: var(--t2); white-space: nowrap; }
+.task-row input { accent-color: #EB9A59; margin: 2px 0 0; width: 15px; height: 15px; flex: none; }
+.task-row p { margin: 4px 0 0 23px; font-size: 11px; color: var(--t3); line-height: 1.5; }
+.task-row.is-done strong { text-decoration: line-through; color: var(--t4); }
+
+/* 资产用途 */
+.under-tabs { display: flex; gap: 18px; padding: 0 2px; margin-bottom: 9px; border-bottom: 1px solid var(--border); background: transparent; }
+.under-tabs button { height: 32px; font-size: 12.5px; color: var(--t3); position: relative; }
+.under-tabs button.is-on { color: var(--primary-dark); font-weight: 600; }
+.under-tabs button.is-on::after { content: ''; position: absolute; left: 15%; right: 15%; bottom: -1px; height: 2px; background: var(--primary); border-radius: 2px; }
+.seg-tabs { display: flex; background: #E7E9EC; border-radius: 11px; padding: 3px; margin-bottom: 10px; }
+.seg-tabs button { flex: 1; height: 30px; border-radius: 9px; font-size: 12px; color: var(--t3); font-weight: 500; }
+.seg-tabs button.is-on { background: #fff; color: var(--primary-dark); font-weight: 700; }
+.asset-card { background: #fff; border-radius: 12px; padding: 11px 12px; margin-bottom: 8px; box-shadow: 0 1px 6px rgba(20,21,24,.03); }
+.asset-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.asset-top strong { font-size: 13px; color: var(--t1); }
+.asset-val { font: 600 14px Rubik, "Noto Sans SC", sans-serif; color: var(--t1); white-space: nowrap; }
+.asset-bot { margin-top: 7px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pill-use { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; font-size: 11px; color: var(--primary-dark); background: #FFF5EC; border: 1px solid #F6DEC9; font-weight: 600; }
+.pill-use.is-lock { color: var(--t3); background: #F3F4F5; border-color: #E7E8EA; font-weight: 500; }
+.dirty-bar { background: #FFF5EC; border: 1px solid #F3D8C2; color: #915323; border-radius: 10px; padding: 7px 10px; font-size: 11px; margin-bottom: 10px; line-height: 1.45; }
+
+/* 追踪 */
+.track-top { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; color: var(--t1); font-weight: 600; }
+.track-top button { font-size: 11px; color: var(--t3); font-weight: 400; }
+.track-big { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 8px; }
+.track-rate { font: 700 38px/1 Rubik, sans-serif; color: var(--orange-deep); }
+.arch-badge { font-size: 10.5px; color: #9c5626; background: #FFF3E8; border-radius: 6px; padding: 2px 7px; font-weight: 600; }
+.arch-badge.grey { color: var(--t3); background: #EDEFF1; }
+
+/* 设置项（Sheet 内） */
+.setting { padding: 11px 0 12px; border-bottom: 1px solid #F2F1EF; }
+.setting:last-child { border-bottom: 0; }
+.setting label.s-lb, .s-lb { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--t1); }
+.s-lb output { font: 600 13px Rubik, "Noto Sans SC", sans-serif; color: var(--primary-dark); }
+.setting small.s-hint { display: block; margin-top: 5px; font-size: 10.8px; color: var(--t3); line-height: 1.5; }
+.ticks { position: relative; height: 20px; margin-top: 4px; font-size: 10px; color: var(--t4); }
+.ticks button, .ticks span.tk { position: absolute; top: 2px; transform: translateX(-50%); font-size: 10px; color: var(--t3); min-width: 20px; text-align: center; }
+.ticks button.is-on { color: var(--primary-dark); font-weight: 700; }
+.ticks button:disabled, .ticks span.tk.dis { color: #C4C5C9; }
+.cad-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 8px; }
+.cad-pills button { height: 32px; border-radius: 10px; background: #F4F4F5; color: var(--t3); font-size: 12px; font-weight: 500; }
+.cad-pills button.is-on { background: #FFF1E5; color: var(--primary-dark); border: 1px solid #ecc8ac; font-weight: 600; }
+
+/* 分享预览 */
+.share-page { background: #fff; border: 1px solid #ECE8E2; border-radius: 14px; padding: 14px; margin-top: 10px; box-shadow: 0 3px 12px rgba(0,0,0,.04); }
+.share-brand { display: flex; justify-content: space-between; font-size: 10px; color: var(--t4); padding-bottom: 8px; border-bottom: 1px solid #F2F1EF; margin-bottom: 10px; }
+
+/* Toast 与等待层 */
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(16px); background: rgba(20,21,24,.88); color: #fff; padding: 9px 18px; border-radius: 999px; font-size: 12px; opacity: 0; pointer-events: none; transition: all .22s; z-index: 999; max-width: 90vw; text-align: center; }
+.toast.is-show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.wait-box { text-align: center; padding: 8px 6px; }
+.wait-ring { width: 42px; height: 42px; margin: 4px auto 12px; border-radius: 50%; border: 3px solid #FCE8D5; border-top-color: #EB9A59; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.motto { font-size: 13px; color: var(--primary-dark); font-weight: 600; line-height: 1.6; margin: 0 0 6px; }
+.empty-reopen { margin: 60px auto 0; max-width: 270px; text-align: center; background: #fff; border-radius: 16px; padding: 20px 16px; box-shadow: 0 2px 10px rgba(0,0,0,.04); }
+
+/* 线上体验外壳（不属于手机 UI 本身） */
+.exp-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 20000; height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; background: rgba(252,252,253,.95); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid rgba(20,21,24,.07); font-size: 12px; color: #5F6368; }
+.exp-bar .sw-group { display: flex; background: #EFEFF1; border-radius: 999px; padding: 2px; }
+.exp-bar .sw-btn { padding: 4px 12px; border-radius: 999px; font-weight: 600; color: #5F6368; line-height: 1.2; }
+.exp-bar .sw-btn.is-on { background: #fff; color: #9c5626; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.exp-bar .steps { display: flex; align-items: center; gap: 2px; margin-left: 8px; padding-left: 10px; border-left: 1px solid #E5E6E8; }
+.exp-bar .step-btn { padding: 4px 9px; border-radius: 6px; color: #5F6368; }
+.exp-bar .step-btn.is-on { color: #9c5626; background: #FFF3E8; font-weight: 600; }
+.exp-bar .reset-btn { margin-left: 8px; padding: 4px 9px; color: #8A8D92; border-radius: 6px; }
+.exp-bar .reset-btn:hover { background: #EFEFF1; color: #1C1D20; }
+
+body.mode-board .canvas { padding-top: 62px; }
+body.mode-solo .canvas { padding: 54px 0 32px; max-width: 440px; }
+body.mode-solo .phones-grid { display: block; }
+body.mode-solo .idea-line { display: none; }
+body.mode-solo .unit { display: none; }
+body.mode-solo .unit.is-active { display: block; }
+body.mode-solo .u-cap { display: none; }
+body.mode-solo .ph { width: 390px; max-width: 100%; height: 844px; margin: 0 auto; }
+body.mode-board .exp-bar .steps { display: none; }
+
+@media (max-width: 899px) {
+  .exp-bar .steps { display: none !important; }
+}
+@media (max-width: 560px) {
+  body.mode-solo .canvas { padding: 38px 0 0; max-width: none; }
+  body.mode-solo .ph { width: 100%; max-width: none; height: calc(100vh - 38px); height: calc(100dvh - 38px); border-radius: 0; padding: 0; box-shadow: none; background: var(--bg-page); }
+  body.mode-solo .ph-in { border-radius: 0; }
+}
+</style>
+</head>
+<body>
+<div class="exp-bar" id="expBar" role="toolbar" aria-label="原型浏览方式">
+  <div class="sw-group">
+    <button type="button" class="sw-btn is-on" data-exp-mode="solo">流程体验</button>
+    <button type="button" class="sw-btn" data-exp-mode="board">六屏总览</button>
+  </div>
+  <div class="steps" aria-label="快速切换页面">
+    <button type="button" class="step-btn is-on" data-solo-step="1">覆盖率</button>
+    <button type="button" class="step-btn" data-solo-step="2">调目标</button>
+    <button type="button" class="step-btn" data-solo-step="4">报告</button>
+    <button type="button" class="step-btn" data-solo-step="3">参数</button>
+    <button type="button" class="step-btn" data-solo-step="5">用途</button>
+    <button type="button" class="step-btn" data-solo-step="6">追踪</button>
+  </div>
+  <button type="button" class="reset-btn" id="expResetBtn" title="恢复初始演示数据">↺ 重置</button>
+</div>
+<div class="canvas">
+  <div class="idea-line" aria-label="设计思想">
+    <span class="idea-chip k1">共同实现 x · 硬约束优先</span>
+    <span class="idea-arrow">→</span>
+    <span class="idea-chip k2">同一月账统筹资产与过桥</span>
+    <span class="idea-arrow">→</span>
+    <span class="idea-chip k3">假设重算 · 任何水平可保存</span>
+  </div>
+
+  <div class="phones-grid">
+    <div class="unit">
+      <div class="ph" id="phone-1"><div class="ph-in">
+        <div class="sbar"><span>9:41</span><span>5G ▰</span></div>
+        <header class="abar">
+          <button class="aback" data-jump-workbench aria-label="返回">‹</button>
+          <div><h2>规划覆盖率</h2><div class="abar-sub">智算优化版 · 逐月三表核验</div></div>
+          <div class="aright"><button type="button" id="p1ParamBtn">参数</button></div>
+        </header>
+        <div class="pbody" id="p1Body"></div>
+        <footer class="dock">
+          <button type="button" class="btn btn-s" data-goto="4" data-goto-msg="下方第 4 屏为完整「智算报告」，可切换目标达成与行动方案">查看报告</button>
+          <button type="button" class="btn btn-p" data-goto="2" data-goto-msg="已定位到「调整规划目标」：可开建议开关或直接勾选自己调整">继续调整</button>
+        </footer>
+      </div></div>
+      <p class="u-cap"><b>规划覆盖率</b> · 共同实现比例 x 为主指标</p>
+    </div>
+
+    <div class="unit">
+      <div class="ph" id="phone-2"><div class="ph-in">
+        <div class="sbar"><span>9:41</span><span>5G ▰</span></div>
+        <header class="abar">
+          <button class="aback" data-goto="1" data-goto-msg="返回规划覆盖率；未提交的试算草稿不会改写已测算结果" aria-label="返回">‹</button>
+          <div><h2>调整规划目标</h2></div>
+          <div class="aright"><button type="button" id="p2UndoBtn">撤销本轮调整</button></div>
+        </header>
+        <div class="pbody" id="p2Body"></div>
+        <footer class="dock">
+          <button type="button" class="btn btn-p btn-full" id="p2RunBtn">按此假设重新测算</button>
+        </footer>
+        <div class="ovl ovl-center" id="p2WaitOvl" hidden>
+          <div class="dlg"><div class="wait-box"><div class="wait-ring"></div><p class="motto" id="p2Motto">财富的意义，在于让人生重要的事情如期发生。</p><p style="margin-bottom:12px">正在推演逐月付款、负债、安全垫与资产用途…</p><button type="button" class="btn btn-s btn-full" id="p2WaitCancel">取消</button></div></div>
+        </div>
+        <div class="ovl ovl-center" id="p2RunOvl" hidden>
+          <div class="dlg"><div class="wait-box"><div class="wait-ring"></div><p class="motto">正在按此假设重新测算</p><p style="margin-bottom:0">生成新的家庭逐月三表与覆盖结果，原报告保持可追溯</p></div></div>
+        </div>
+      </div></div>
+      <p class="u-cap"><b>调整规划目标</b> · 建议浏览 · 锁与滑杆 · 重算</p>
+    </div>
+
+    <div class="unit">
+      <div class="ph" id="phone-3"><div class="ph-in">
+        <div class="sbar"><span>9:41</span><span>5G ▰</span></div>
+        <header class="abar">
+          <button class="aback" data-goto="2" data-goto-msg="返回调整规划目标" aria-label="返回">‹</button>
+          <div><h2>调整规划目标</h2></div>
+          <div class="aright"></div>
+        </header>
+        <div class="pbody" id="p3BackBody" style="filter:saturate(.85)"></div>
+        <footer class="dock">
+          <button type="button" class="btn btn-p btn-full" data-goto="1" data-goto-msg="返回规划覆盖率">返回覆盖率</button>
+        </footer>
+        <div id="p3OvlRoot"></div>
+      </div></div>
+      <p class="u-cap"><b>智算参数抽屉</b> · 留存/宽限 · 过桥与风险联动</p>
+    </div>
+
+    <div class="unit">
+      <div class="ph" id="phone-4"><div class="ph-in">
+        <div class="sbar"><span>9:41</span><span>5G ▰</span></div>
+        <div id="p4Chrome">
+          <header class="abar" style="grid-template-columns:64px 1fr 64px;border-bottom:0">
+            <div></div>
+            <h2 style="font-size:17px">智算报告</h2>
+            <div class="aright"><button type="button" class="muted-btn" id="p4ResetBtn" title="重置保存状态">重置</button></div>
+          </header>
+          <div class="p3-sw" id="p4LayerSw" role="group" aria-label="报告内容">
+            <button type="button" data-p4-layer="goals" aria-pressed="true"><span class="p3-badge">1</span>目标达成</button>
+            <button type="button" data-p4-layer="actions" aria-pressed="false"><span class="p3-badge">2</span>行动方案</button>
+          </div>
+          <nav class="rep-nav" id="p4RepNav" aria-label="报告章节"></nav>
+        </div>
+        <div class="pbody" id="p4Body" style="padding-top:12px"></div>
+        <footer class="dock" id="p4Dock" style="flex-wrap:wrap"></footer>
+        <div id="p4OvlRoot"></div>
+      </div></div>
+      <p class="u-cap"><b>智算报告</b> · 双层视角 · 保存与追踪分开</p>
+    </div>
+
+    <div class="unit">
+      <div class="ph" id="phone-5"><div class="ph-in">
+        <div class="sbar"><span>9:41</span><span>5G ▰</span></div>
+        <header class="abar">
+          <button class="aback" id="p5BackBtn" aria-label="返回调整规划目标">‹</button>
+          <div><h2 style="font-size:15px">资产负债与规划用途</h2></div>
+          <div class="aright"><button type="button" id="p5DoneBtn">完成</button></div>
+        </header>
+        <div class="pbody" id="p5Body"></div>
+        <div id="p5OvlRoot"></div>
+      </div></div>
+      <p class="u-cap"><b>规划用途子页</b> · 两级标签 · 锁定与净变化确认</p>
+    </div>
+
+    <div class="unit">
+      <div class="ph" id="phone-6"><div class="ph-in">
+        <div class="sbar"><span>9:41</span><span>5G ▰</span></div>
+        <div id="p6Chrome"></div>
+        <div class="pbody" id="p6Body"></div>
+        <footer class="dock" id="p6Dock"></footer>
+        <div id="p6OvlRoot"></div>
+      </div></div>
+      <p class="u-cap"><b>持续追踪与历史</b> · 双轴趋势 · 按月归档</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ==================== 基础数据与统一测算模型 ==================== */
+const GOALS = [
+  { id:'EDUCATION', name:'孩子的教育费用', short:'教育预算', color:'#6553D6', base:40, assetBase:0,
+    rule:'保持孩子、学段、入学时间、学制及费用增长规则不变，调整整个教育总预算；学费较低学校、节约生活费或两者结合，由你判断，不自动换学校。',
+    basis:'逐孩子、逐学段原规划预算合计' },
+  { id:'TRAVEL', name:'每年家庭旅行', short:'旅行预算', color:'#247A92', base:20, assetBase:0,
+    rule:'每份旅行的单次预算基数同比变化；同行人、出行频次、日期和持续年数不变，不自动取消某一次旅行。',
+    basis:'各份旅行单次预算合计（规划期总预算另列）' },
+  { id:'APP', name:'家里的大件添置', short:'大件预算', color:'#6B45B8', base:20, assetBase:0,
+    rule:'逐件目标购买预算基数同比变化；件数、品类与计划月份保持不变，具体商品仍需按调整后的预算选择。',
+    basis:'清单内各件购买预算合计' },
+  { id:'CAR', name:'买车或换车', short:'购车预算', color:'#B86143', base:20, assetBase:0,
+    rule:'调整本次购车落地总预算；固定手续费、旧车处置净回款与独立养车费保留，首付、贷款本金、月供及税费按原融资约束重新比较计算。',
+    basis:'本次选定购车落地总额' },
+  { id:'GIFT', name:'传承和赠与', short:'赠与安排', color:'#6F7794', base:40, assetBase:20,
+    rule:'100% 沿用原实物与固定金额安排。本次总额 T=(原实物参考价值+原固定金额)×X%：T≥实物参考价值 P 时完整保留实物并另安排 T−P 现金；T<P 时可能需要出售实物后按金额赠与（仅为测算假设，不自动执行卖房）。',
+    basis:'指定实物参考价值 20.0万 + 固定金额 20.0万' }
+];
+const GMAP = Object.fromEntries(GOALS.map(g => [g.id, g]));
+const INIT_SCALES = { EDUCATION:100, TRAVEL:100, APP:100, CAR:100, GIFT:100 };
+const MOTTO = '财富的意义，在于让人生重要的事情如期发生。';
+const PARAM_DEF = { uplift:0, cashMonths:3, grace:0, cadence:12, bridgeLimit:0, bridgeRate:3, riskAge:60, riskDrop:1, useDefaultRisk:true, legacyGrowth:2 };
+
+const state = {
+  params: { ...PARAM_DEF },
+  assetDeltaWan: 0,
+  run: null,
+  prevRun: null,
+  trackedRun: null,      // 当前正在追踪的规划（未开启追踪前为初始确认版）
+  lastTrial: null,       // 上次试算（未保存/未采纳为追踪时显示在追踪首页）
+  saveInfo: null         // 最近一次报告保存信息
+};
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+function giftCalc(scale) {
+  const total = GMAP.GIFT.base * scale / 100;
+  const P = GMAP.GIFT.assetBase;
+  return { total, P, assets: Math.min(total, P), cash: Math.max(0, total - P), needsSale: total < P - 1e-9 };
+}
+function goalTotalWan(id, scale) { return GMAP[id].base * scale / 100; }
+function goalCashWan(id, scale) { return id === 'GIFT' ? giftCalc(scale).cash : goalTotalWan(id, scale); }
+function sumCashBudget(scales) { return GOALS.reduce((s, g) => s + goalCashWan(g.id, scales[g.id] ?? 100), 0); }
+function sumTotalBudget(scales) { return GOALS.reduce((s, g) => s + goalTotalWan(g.id, scales[g.id] ?? 100), 0); }
+function cushionWan(p) { return (2.7 + 1.5 * p.uplift / 100) * p.cashMonths; }
+function fundingWan(p, assetDelta) {
+  const base = 114;
+  const extraConsumptionDelta = (1.5 * p.uplift / 100) * (12 + p.cashMonths);
+  return base - (p.cashMonths - 3) * 0.72 - extraConsumptionDelta + (assetDelta || 0);
+}
+function makeRun(scales, params, assetDelta) {
+  const s = { ...scales };
+  const budgetCash = sumCashBudget(s);
+  const budgetTotal = sumTotalBudget(s);
+  const fund = Math.max(0, fundingWan(params, assetDelta));
+  const active = GOALS.some(g => (s[g.id] ?? 0) > 0);
+  const cashFree = active && budgetCash === 0;
+  const diff = active ? +(fund - budgetCash).toFixed(4) : null;
+  const cov = (!active || cashFree) ? null : budgetCash > 0 ? +(fund / budgetCash * 100).toFixed(1) : 100;
+  return { scales:s, params:{ ...params }, assetDelta: assetDelta || 0, budgetCash, budgetTotal, funding:fund, diff, cov, active, cashFree };
+}
+state.run = makeRun(INIT_SCALES, state.params, 0);
+state.trackedRun = state.run;
+
+function wan(v, signed) {
+  if (v === null || v === undefined || Number.isNaN(v)) return '—';
+  const n = Math.abs(v) < 0.049 ? 0 : v;
+  const num = Math.abs(n).toFixed(1);
+  if (signed) return (n > 0 ? '+' : n < 0 ? '−' : '') + num + '万';
+  return num + '万';
+}
+function pct(v) {
+  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
+  const r = Math.round(v * 10) / 10;
+  return (Number.isInteger(r) ? String(r) : r.toFixed(1)) + '%';
+}
+function dirWord(diff) { return diff < -0.005 ? '短缺' : '富余'; }
+function diffText(diff) { return diff === null ? '—' : dirWord(diff) + ' ' + wan(diff); }
+function covSummaryText(r) {
+  if (!r.active) return '当前全部目标本次均不安排金额；场景中的原规划保持不变，可随时恢复。';
+  if (r.cashFree) return '当前预算下的通用现金需求为零，指定实物与已落实资金可覆盖对应安排。';
+  const basisWord = Object.values(r.scales).every(v => v === 100) ? '原规划金额' : '当前规划金额';
+  const tail = r.diff === null ? '' : Math.abs(r.diff) < 0.05 ? '，预计资金与预算基本持平' : r.diff < 0 ? `，资金还差约 ${wan(r.diff)}` : `，预计有约 ${wan(r.diff)} 的余量`;
+  return `中性预期下，您家庭可同时支持各目标约 ${pct(r.cov)} 的${basisWord}${tail}。`;
+}
+function budgetChangeLabel(beforeScales, afterScales, initialCov) {
+  const red = sumTotalBudget(beforeScales) - sumTotalBudget(afterScales);
+  if (Math.abs(red) < 0.001) {
+    if (initialCov !== undefined && initialCov !== null && initialCov < 100) return '调减 0.0万';
+    return Object.keys(beforeScales).some(k => beforeScales[k] !== afterScales[k]) ? '总额不变' : '未调整';
+  }
+  return (red > 0 ? '调减 ' : '调增 ') + wan(red);
+}
+function balanceChangeLabel(beforeDiff, afterDiff) {
+  if (afterDiff === null) return '当前未安排目标，暂无资金差额';
+  if (beforeDiff === null) return '已恢复规划，资金差额见下方';
+  const delta = +(afterDiff - beforeDiff).toFixed(4);
+  if (Math.abs(delta) < 0.001) return '资金差额不变';
+  if (Math.abs(afterDiff) < 0.005) return '资金与预算持平';
+  if (beforeDiff < 0 && afterDiff > 0) return '已补足缺口，转为富余';
+  if (beforeDiff > 0 && afterDiff < 0) return '资金由富余转为短缺';
+  const movement = afterDiff < 0 ? (delta > 0 ? '缺口减少' : '缺口增加') : (delta > 0 ? '富余增加' : '富余减少');
+  return `资金${movement} ${wan(Math.abs(delta))}`;
+}
+function rangeFill(val, min, max, minAllowed = min, disabled = false) {
+  if (disabled) return 'background:#E5E6E8';
+  const span = max - min || 1;
+  const p0 = Math.max(0, (minAllowed - min) / span * 100);
+  const pv = Math.max(p0, Math.min(100, (val - min) / span * 100));
+  if (minAllowed > min) {
+    return `background:linear-gradient(to right,#E2E3E6 0%,#E2E3E6 ${p0}%,#EB9A59 ${p0}%,#EB9A59 ${pv}%,#FFFFFF ${pv}%,#FFFFFF 100%)`;
+  }
+  return `background:linear-gradient(to right,#EB9A59 0%,#EB9A59 ${pv}%,#FFFFFF ${pv}%,#FFFFFF 100%)`;
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('is-show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('is-show'), 2400);
+}
+function pulsePhone(n) {
+  const el = document.getElementById('phone-' + n);
+  if (!el) return;
+  el.scrollIntoView({ behavior:'smooth', block:'center' });
+  el.classList.add('is-pulse');
+  setTimeout(() => el.classList.remove('is-pulse'), 1600);
+}
+function applyNewRun(scales, params = state.params, assetDelta = state.assetDeltaWan, opts = {}) {
+  const next = makeRun(scales, params, assetDelta);
+  if (!opts.noHistory) state.prevRun = clone(state.run);
+  state.run = next;
+  state.params = { ...params };
+  state.assetDeltaWan = assetDelta || 0;
+  state.lastTrial = next;
+  s4.saveState = 'draft';
+  renderP1();
+  renderP2();
+  renderP4();
+  renderP6();
+}
+
+/* ==================== 1. 规划覆盖率（主结果） ==================== */
+const PRESETS = {
+  orig: { label:'原规划', scales: INIT_SCALES },
+  protect: { label:'优先方案', scales: { EDUCATION:100, TRAVEL:80, APP:90, CAR:100, GIFT:100 } },
+  surplus: { label:'保留余量', scales: { EDUCATION:90, TRAVEL:90, APP:90, CAR:90, GIFT:90 } }
+};
+const s1 = { preset:'orig', detailId:null, helpOpen:false };
+
+function goalNoteForResult(r, id) {
+  const s = r.scales[id] ?? 100;
+  if (s === 0) return '当前不为该目标安排金额；场景中的规划目标保持不变。';
+  if (id === 'GIFT') {
+    const g = giftCalc(s);
+    if (g.needsSale) return `本次总额 ${wan(g.total)} 低于指定实物参考价值，可能需要变实物后按金额赠与。`;
+    return `完整保留指定实物 ${wan(g.assets)}${g.cash > 0 ? `，另安排现金 ${wan(g.cash)}` : ''}。`;
+  }
+  if (s !== 100) {
+    if (id === 'CAR') return `落地预算按 ${s}% 测算，首付、贷款与税费需重新比较。`;
+    if (id === 'EDUCATION') return `本次按教育总预算的 ${s}% 测算，学校与生活费搭配由你判断。`;
+    return `按原预算的 ${s}% 测算，时间与对象等条件不变。`;
+  }
+  return '';
+}
+function renderP1() {
+  const r = state.run;
+  const prev = state.prevRun;
+  const isInit = Object.values(r.scales).every(v => v === 100) && !prev;
+  const heroTitle = r.cov === null ? (r.cashFree ? '无需通用资金' : '暂无可比较基数') : pct(r.cov);
+  const meterW = r.cov === null ? 0 : Math.max(0, Math.min(100, r.cov));
+  const activePreset = (() => {
+    for (const [k, p] of Object.entries(PRESETS)) {
+      if (Object.keys(INIT_SCALES).every(id => p.scales[id] === r.scales[id])) return k;
+    }
+    return s1.preset && PRESETS[s1.preset] && Object.keys(INIT_SCALES).every(id => PRESETS[s1.preset].scales[id] === r.scales[id]) ? s1.preset : null;
+  })();
+
+  const protPreview = makeRun(PRESETS.protect.scales, state.params, state.assetDeltaWan);
+  let html = `
+    <div class="grade-pills" role="group" aria-label="覆盖水平情景">
+      <button type="button" class="${activePreset==='orig'?'is-on':''}" data-p1-preset="orig">原规划</button>
+      <button type="button" class="${activePreset==='protect'?'is-on':''}" data-p1-preset="protect">优先方案 ${pct(protPreview.cov)}</button>
+      <button type="button" class="${activePreset==='surplus'?'is-on':''}" data-p1-preset="surplus">保留余量</button>
+    </div>
+    <section class="card">
+      <div class="cov-label"><span>财务目标整体覆盖率</span><button type="button" data-p1-help style="font-weight:500;font-size:10.5px;color:var(--primary-dark);background:#fff5ec;padding:2px 7px;border-radius:8px">共同实现比例 x ?</button></div>
+      <div class="cov-row">
+        <strong class="cov-num">${heroTitle}</strong>
+        ${r.diff !== null ? `<span class="cov-amt"><small>${dirWord(r.diff)}</small><b>${wan(r.diff).replace('万','')}</b><small>万</small></span>` : `<span class="muted">${r.cashFree ? '指定资源覆盖' : '—'}</span>`}
+      </div>
+      <div class="cov-meter"><i style="width:${meterW}%"></i></div>
+      <p class="cov-summary">${esc(covSummaryText(r))}</p>
+      <button type="button" class="link-line" data-p1-impact><span>查看关键影响与资金统筹方式</span><span>›</span></button>
+    </section>
+    ${prev ? `
+    <section class="card">
+      <div class="cmp-head">
+        <strong>本轮预算${budgetChangeLabel(prev.scales, r.scales, prev.cov)}</strong>
+        <button type="button" class="cmp-link" data-p1-undo>撤销本轮调整</button>
+      </div>
+      <p class="muted" style="margin:4px 0 0">${esc(balanceChangeLabel(prev.diff, r.diff))}</p>
+      <table class="cmp-table" aria-label="本轮调整前后对比">
+        <thead><tr><th>指标</th><th>调整前</th><th>重算后</th></tr></thead>
+        <tbody>
+          <tr><td>整体覆盖率</td><td class="num">${r.cov === null ? pct(prev.cov) : pct(prev.cov)}</td><td class="hl num">${pct(r.cov)}</td></tr>
+          <tr><td>资金差额</td><td class="num">${diffText(prev.diff)}</td><td class="hl num">${diffText(r.diff)}</td></tr>
+        </tbody>
+      </table>
+    </section>` : ''}
+    <div class="card-title" style="margin:3px 1px 8px"><span>各目标预算</span><span class="tiny">点击 › 查看安排详情</span></div>
+  `;
+
+  html += GOALS.map(g => {
+    const s = r.scales[g.id] ?? 100;
+    const origWan = wan(g.base);
+    const curWan = wan(goalTotalWan(g.id, s));
+    const note = goalNoteForResult(r, g.id);
+    return `<article class="goal-card" style="--gc:${g.color}">
+      <div class="goal-row">
+        <div class="goal-main">
+          <div class="goal-name"><span>${esc(g.name)}</span><span class="goal-tag">${s}%</span></div>
+          <div class="bpair"><span>原预算<b>${origWan}</b></span><span>当前预算<b>${curWan}</b></span></div>
+          ${note ? `<div class="gnote">${esc(note)}</div>` : ''}
+        </div>
+        <button type="button" class="garrow" data-p1-detail="${g.id}" aria-label="查看${esc(g.name)}详情">›</button>
+      </div>
+    </article>`;
+  }).join('');
+  html += `<p class="tiny" style="margin:6px 2px 0">原场景设置与预算未改动；覆盖率为同一家庭月账下的测算结果，不代表达成概率。</p>`;
+
+  document.getElementById('p1Body').innerHTML = html;
+  renderP1Overlays();
+}
+
+function sceneDetailHTML(id, scale) {
+  const g = GMAP[id];
+  const s = scale ?? 100;
+  let extraRows = '';
+  if (id === 'GIFT') {
+    const gc = giftCalc(s);
+    extraRows = `
+      <div class="kv-row"><span>指定实物</span><span>住宅一套 · 参考价值 ${wan(gc.P)}</span></div>
+      <div class="kv-row"><span>本次保留实物</span><b>${wan(gc.assets)}</b></div>
+      <div class="kv-row"><span>本次现金部分</span><b>${wan(gc.cash)}</b></div>`;
+  }
+  return `
+    <div class="goal-card" style="--gc:${g.color};margin-bottom:10px">
+      <div class="tiny" style="color:${g.color};font-weight:600">目标金额基准 ${wan(g.base)}</div>
+      <div style="margin-top:5px;font-size:14px;font-weight:600;color:var(--t1)">场景中规划 100% → 本次规划 ${s}%</div>
+      <div class="muted" style="margin-top:4px">当前目标金额：<b class="num" style="font-size:16px;color:var(--t1)">${wan(goalTotalWan(id, s))}</b></div>
+    </div>
+    ${extraRows}
+    <div class="kv-row"><span>比例作用基数</span><span>${esc(g.basis)}</span></div>
+    <div class="kv-row"><span>资金口径</span><span>按发生月份的价格与付款规则入账</span></div>
+    <div class="card" style="background:#fff8f1;box-shadow:none;border:1px solid #f3ddc8;margin-top:10px;padding:10px 12px">
+      <strong style="font-size:12px;color:#915323">保持什么，调整什么</strong>
+      <p style="margin:5px 0 0;font-size:11.5px;color:var(--t2);line-height:1.6">${esc(g.rule)}</p>
+    </div>
+    <p class="tiny" style="margin-top:8px">比例调整只作为本次报告假设，不改写智配或场景中的原始输入。</p>
+  `;
+}
+
+function renderP1Overlays() {
+  // 覆盖层直接挂载在 #phone-1 .ph-in 中，保证绝对定位相对手机屏幕
+  const root = document.getElementById('phone-1').querySelector('.ph-in');
+  root.querySelectorAll('.js-p1-ovl').forEach(el => el.remove());
+  let ovlHtml = '';
+  if (s1.helpOpen) {
+    ovlHtml += `<div class="ovl ovl-center js-p1-ovl" data-p1-close-bg>
+      <div class="dlg"><h3>共同实现比例 x 与覆盖率</h3>
+      <p style="text-align:left">100% 对应原规划预算，70% 对应七折，超过 100% 表示相同假设下仍有调整空间。所有目标共用同一个基准比例或报告假设，在付款、安全垫、风险、资产用途与债务清偿等硬约束下逐月核验。</p>
+      <p style="text-align:left;color:#9c5626;font-size:11.5px">覆盖率是预算口径下的测算比例，不是未来一定实现的概率。</p>
+      <div class="dlg-btns"><button type="button" class="btn btn-p" data-p1-close>知道了</button></div></div></div>`;
+  }
+  if (s1.impactOpen) {
+    ovlHtml += `<div class="ovl js-p1-ovl" data-p1-close-bg><div class="sheet" style="max-height:84%">
+      <div class="sheet-handle"></div>
+      <div class="sheet-hd"><h3>关键影响与资金统筹</h3><button type="button" class="sheet-x" data-p1-close aria-label="关闭">×</button></div>
+      <div class="sheet-bd">
+        <div class="card" style="background:#fff8f1;box-shadow:none;padding:11px 12px">
+          <strong style="font-size:12.5px;color:#915323">缺口集中在哪</strong>
+          <p class="muted" style="margin:5px 0 0;color:var(--t2)">2027-09 教育集中缴费与 2028-05 购车首付款相邻，叠加日常月供后，保留安全垫出现阶段性资金缺口。首月受限约 ${wan(Math.abs(state.run.diff || 6))}，持续时间约 2 个月。</p>
+        </div>
+        <div class="card-title" style="margin:6px 0 8px"><span>同一月账内可比较的统筹动作</span></div>
+        <div class="card" style="padding:11px 12px">
+          <div class="kv-row"><span>① 到期与可用结余</span><span>优先使用已到期存款与后续真实结余，不重复占用同一笔资金</span></div>
+          <div class="kv-row"><span>② 按需变现金融资产</span><span>只补缺口金额，核对赎回到账日、门槛、费用与整笔持仓限制</span></div>
+          <div class="kv-row"><span>③ 滚动组合与降险</span><span>复核周期内按月检查风险与期限，临近付款资金先退出高波动档</span></div>
+          <div class="kv-row"><span>④ 无抵押过桥（需授权）</span><span>${state.params.bridgeLimit > 0 ? `当前授权上限 ${state.params.bridgeLimit} 万、年利率 ${state.params.bridgeRate}%：仅弥补时间差，须逐月验证至本息全部还清` : '当前过桥授权额度为 0 万元，本方案不采用新增过桥借款'}</span></div>
+        </div>
+        <button type="button" class="entry-row" data-goto="3" data-goto-msg="在智算参数中调整过桥额度、安全垫与再平衡" style="margin-bottom:0"><span>调整过桥与现金留存假设<small>过桥不增加家庭净财富，未授权不借款</small></span><span class="entry-arrow">›</span></button>
+      </div>
+    </div></div>`;
+  }
+  if (s1.detailId) {
+    const g = GMAP[s1.detailId];
+    ovlHtml += `<div class="ovl js-p1-ovl" data-p1-close-bg><div class="sheet" style="max-height:88%">
+      <div class="sheet-handle"></div>
+      <div class="sheet-hd"><h3>${esc(g.name)}</h3><button type="button" class="sheet-x" data-p1-close aria-label="关闭详情">×</button></div>
+      <div class="sheet-bd">${sceneDetailHTML(s1.detailId, state.run.scales[s1.detailId])}</div>
+      <div class="sheet-ft"><button type="button" class="btn btn-p btn-full" data-p1-close>知道了</button></div>
+    </div></div>`;
+  }
+  root.insertAdjacentHTML('beforeend', ovlHtml);
+}
+
+document.getElementById('p1Body').addEventListener('click', e => {
+  const p = e.target.closest('[data-p1-preset]');
+  if (p) {
+    const key = p.dataset.p1Preset;
+    s1.preset = key;
+    if (key === 'orig') applyNewRun(INIT_SCALES);
+    else applyNewRun(PRESETS[key].scales);
+    return;
+  }
+  if (e.target.closest('[data-p1-undo]')) {
+    if (state.prevRun) {
+      const prev = state.prevRun;
+      state.run = prev;
+      state.params = { ...prev.params };
+      state.assetDeltaWan = prev.assetDelta || 0;
+      state.prevRun = null;
+      state.lastTrial = prev;
+      s1.preset = null;
+      renderP1(); renderP2(); p3Render(); renderP4(); renderP6();
+      toast('已撤销本轮调整，回到上一次测算结果');
+    }
+    return;
+  }
+  const d = e.target.closest('[data-p1-detail]');
+  if (d) { s1.detailId = d.dataset.p1Detail; renderP1Overlays(); return; }
+  if (e.target.closest('[data-p1-impact]')) { s1.impactOpen = true; renderP1Overlays(); return; }
+  if (e.target.closest('[data-p1-help]')) { s1.helpOpen = true; renderP1Overlays(); return; }
+});
+document.getElementById('phone-1').addEventListener('click', e => {
+  const bg = e.target.closest('[data-p1-close-bg]');
+  if ((bg && e.target === bg) || e.target.closest('[data-p1-close]')) {
+    s1.detailId = null; s1.impactOpen = false; s1.helpOpen = false;
+    renderP1Overlays();
+  }
+});
+document.getElementById('p1ParamBtn').addEventListener('click', () => {
+  if (viewMode === 'solo') { p3ReturnTo = 1; switchSoloTo(3); return; }
+  p3OpenSheet();
+  pulsePhone(3);
+  toast('已打开「智算参数」抽屉');
+});
+
+/* ==================== 2. 调整规划目标 ==================== */
+const SUG_TABS = [
+  { id:'ORIGINAL', label:'原始规划', baseDesc:'各场景的原预算为 100%。' },
+  { id:'PROTECT', label:'优先保障', baseDesc:'优先保留教育和基本生活安排，更多调整弹性预算。' },
+  { id:'BALANCED', label:'均衡调整', baseDesc:'在可调整的目标间分摊变化，避免集中调低一项。' },
+  { id:'FEWEST', label:'尽量少改', baseDesc:'优先用较少的目标变化改善资金缺口。' }
+];
+const s2 = {
+  budgetEditing: false,
+  draft: clone(state.run.scales),
+  suggest: null,
+  savedCache: null,
+  helpId: null,
+  detailId: null
+};
+const sameScales = (a, b) => GOALS.every(g => (a[g.id] ?? 0) === (b[g.id] ?? 0));
+
+function suggestSignature(scales, params) {
+  return JSON.stringify({ s: scales, u: params.uplift, c: params.cashMonths, b: params.bridgeLimit, a: state.assetDeltaWan });
+}
+function recScalesFor(mode, baseScales, params, assetDelta) {
+  if (mode === 'ORIGINAL') return { ...INIT_SCALES };
+  const out = { ...baseScales };
+  const fund = fundingWan(params, assetDelta);
+  const curBudget = sumCashBudget(baseScales);
+  const deficit = Math.max(0, +(curBudget - fund).toFixed(3));
+  const ids = ['EDUCATION', 'TRAVEL', 'APP', 'CAR'];
+  if (deficit < 0.01) {
+    // 已有富余：比较保留余量与适度上调
+    const surplus = Math.max(0, fund - curBudget);
+    if (surplus < 1) return out;
+    if (mode === 'PROTECT') return out;
+    if (mode === 'BALANCED') { ids.forEach(id => { out[id] = Math.min(200, (out[id] || 0) + 5); }); return out; }
+    out.TRAVEL = Math.min(200, (out.TRAVEL || 0) + 15);
+    return out;
+  }
+  if (mode === 'PROTECT') {
+    const weights = { TRAVEL:2/3, APP:1/3, CAR:0, EDUCATION:0 };
+    ids.forEach(id => {
+      const cutWan = deficit * weights[id];
+      const cutPct = Math.round((cutWan / GMAP[id].base * 100) / 5) * 5;
+      out[id] = Math.max(50, (baseScales[id] ?? 100) - cutPct);
+    });
+    return out;
+  }
+  if (mode === 'BALANCED') {
+    // 先在四项目标间按相近百分比下调，再补足剩余尾差（5% 步长）
+    const sumBase = ids.reduce((s, id) => s + GMAP[id].base, 0);
+    const rawPct = Math.min(50, Math.round((deficit / sumBase * 100) / 5) * 5);
+    ids.forEach(id => { out[id] = Math.max(50, (baseScales[id] ?? 100) - rawPct); });
+    let guard = 0;
+    while (sumCashBudget(out) > fund + 0.01 && guard++ < 40) {
+      const cand = ids.filter(id => out[id] > 50).sort((a, b) => (out[a] - out[b]) || (GMAP[b].base - GMAP[a].base))[0];
+      if (!cand) break;
+      out[cand] = out[cand] - 5;
+    }
+    return out;
+  }
+  // FEWEST：集中调整单一目标到下限，再动下一项
+  let rem = deficit;
+  for (const id of ['CAR', 'APP', 'TRAVEL', 'EDUCATION']) {
+    if (rem <= 0.01) break;
+    const baseWan = GMAP[id].base * (baseScales[id] ?? 100) / 100;
+    const roomSteps = Math.max(0, Math.floor(((baseScales[id] ?? 100) - 50) / 5));
+    let steps = Math.min(roomSteps, Math.ceil(rem / (GMAP[id].base * 0.05)));
+    out[id] = (baseScales[id] ?? 100) - steps * 5;
+    rem = Math.max(0, +(rem - steps * GMAP[id].base * 0.05).toFixed(3));
+  }
+  return out;
+}
+function buildSuggestion(scalesSnapshot) {
+  const entry = { ...scalesSnapshot };
+  const rec = {};
+  rec.ORIGINAL = { ...INIT_SCALES };
+  const seen = new Set([JSON.stringify(entry), JSON.stringify(INIT_SCALES)]);
+  const tabs = SUG_TABS.map(def => {
+    if (def.id === 'ORIGINAL') return { id: def.id, label: def.label, desc: def.baseDesc, available:true };
+    const r = recScalesFor(def.id, entry, state.params, state.assetDeltaWan);
+    rec[def.id] = r;
+    const distinct = !seen.has(JSON.stringify(r));
+    if (distinct) seen.add(JSON.stringify(r));
+    const changed = GOALS.filter(g => r[g.id] !== entry[g.id]);
+    const names = changed.map(g => g.short);
+    const hasInc = changed.some(g => r[g.id] > entry[g.id]);
+    const desc = !names.length ? def.baseDesc
+      : hasInc ? (def.id === 'PROTECT' ? `保留资金余量，适度增加${names.join('、')}。` : def.id === 'BALANCED' ? `将部分资金余量分配给${names.join('、')}。` : `集中增加${names.join('、')}，其余继续留作余量。`)
+      : def.id === 'PROTECT' ? `优先保留教育预算，主要调整${names.join('、')}。`
+      : def.id === 'BALANCED' ? (names.length > 1 ? `由${names.join('、')}共同分担预算变化。` : `对${names[0]}做更充分调整以补上缺口。`)
+      : `主要调整${names.join('、')}，其余场景尽量保持不变。`;
+    return { id: def.id, label: def.label, desc, available: distinct };
+  });
+  rec.ORIGINAL = { ...INIT_SCALES };
+  // ORIGINAL 首列保留用户进入前的草稿；与 100% 不同则记入微调
+  const edits = {};
+  if (!sameScales(entry, INIT_SCALES)) edits.ORIGINAL = { ...entry };
+  for (const id of ['PROTECT', 'BALANCED', 'FEWEST']) {
+    if (rec[id] && !sameScales(rec[id], rec[id])) edits[id] = { ...rec[id] };
+  }
+  const order = tabs.filter(t => t.available).map(t => t.id);
+  return { entryScales: entry, rec, tabs, order, active:'ORIGINAL', visited:['ORIGINAL'], edits };
+}
+function s2Order() { return s2.suggest ? s2.suggest.order : ['ORIGINAL']; }
+function s2TabObj(id) {
+  if (!s2.suggest) return SUG_TABS[0];
+  return s2.suggest.tabs.find(t => t.id === id) || SUG_TABS[0];
+}
+function s2Modified(id) {
+  if (!s2.suggest) return false;
+  const cur = id === s2.suggest.active ? s2.draft : (s2.suggest.edits[id] || s2.suggest.rec[id]);
+  return !sameScales(cur, s2.suggest.rec[id]);
+}
+function s2InitialScales() {
+  if (!s2.suggest) return { ...INIT_SCALES };
+  const id = s2.suggest.active;
+  if (id === 'ORIGINAL') return { ...INIT_SCALES };
+  return { ...s2.suggest.rec[id] };
+}
+function s2SliderBounds(id) {
+  // 建议视图（非“我想自己调整”）下，传承滑杆下限为完整实物线，避免自动建议卖房
+  const minA = (!s2.budgetEditing && s2.suggest && s2.suggest.active !== 'ORIGINAL' && id === 'GIFT') ? 50 : 0;
+  return { minA, min: 0, max: 200 };
+}
+
+function renderP2() {
+  const s = s2.draft;
+  const last = state.run;
+  const order = s2Order();
+  const active = s2.suggest ? s2.suggest.active : 'ORIGINAL';
+  const idx = Math.max(0, order.indexOf(active));
+  const tabObj = s2TabObj(active);
+  const multi = order.length > 1;
+  let fbText = '';
+  if (!s2.suggest) {
+    fbText = s2.budgetEditing ? '已开启自己调整：拖动滑杆只改变本次假设，重新测算后生效。' : tabObj.baseDesc;
+  } else {
+    fbText = s2.suggest.visited.length === 1 && active === 'ORIGINAL'
+      ? `智算已为您准备了 ${s2.suggest.order.length - 1} 个调整方案，可逐个查看或直接比较。`
+      : tabObj.desc;
+  }
+
+  const changedCount = GOALS.filter(g => s[g.id] !== 100).length;
+  const mod = s2Modified(active);
+  const estRun = (!mod) ? makeRun(s, state.params, state.assetDeltaWan) : null;
+
+  let html = `
+    <section class="adj-top">
+      <div class="adj-nums">
+        <div><span>调整前资金差额</span><strong class="num">${diffText(last.diff)}</strong></div>
+        <div><span>本轮预算变化</span><strong class="num" id="s2BudgetChg" style="color:var(--primary-dark)">${budgetChangeLabel(last.scales, s, last.cov)}</strong></div>
+      </div>
+      <div class="adj-sw-row">
+        <span class="tiny" style="white-space:nowrap">生成建议 · 不改原场景</span>
+        <button type="button" class="sw-wrap" role="switch" aria-checked="${s2.suggest ? 'true' : 'false'}" data-s2-suggest-switch>
+          <span>请智算帮我调整</span><span class="sw"></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="card" style="padding-bottom:11px">
+      <div class="pager">
+        <button type="button" class="pager-arrow" data-s2-move="-1" ${multi ? '' : 'disabled'} aria-label="上一个方案">‹</button>
+        <div class="pager-name" id="s2TabTitle">${tabObj.label} <small>${idx + 1} / ${order.length}</small></div>
+        <button type="button" class="pager-arrow" data-s2-move="1" ${multi ? '' : 'disabled'} aria-label="下一个方案">›</button>
+      </div>
+      <div class="sug-fb" id="s2Feedback">${esc(fbText)}</div>
+      <div class="cmp-entry">
+        <button type="button" class="cmp-link" data-s2-compare ${multi ? '' : 'disabled style="opacity:.45;background:#f4f4f5;color:#909399"'}>比较方案 ›</button>
+      </div>
+      <div class="card-title" style="margin:8px 0 2px;font-size:13.5px">
+        <span>各场景预算${mod ? '<small style="font-size:10px;color:var(--primary-dark);margin-left:5px;font-weight:600">当前方案已调整</small>' : ''}</span>
+        <div class="adj-tools">
+          <button type="button" id="s2RestoreBtn" data-s2-restore ${sameScales(s, s2InitialScales()) ? 'disabled' : ''}>恢复初始值</button>
+          <label class="chk-inline"><input type="checkbox" id="s2EditChk" data-s2-edit-chk ${s2.budgetEditing ? 'checked' : ''}>我想自己调整</label>
+        </div>
+      </div>
+      <div id="s2EstLine">
+        ${estRun ? `<div class="tiny" style="margin-top:4px;color:var(--t3)">预计覆盖率 <b class="num" style="color:var(--primary-dark)">${pct(estRun.cov)}</b>　预计${diffText(estRun.diff)}</div>` : `<div class="pending-est">已微调预算：重新测算后查看覆盖率和资金差额</div>`}
+      </div>
+    </section>
+
+    <div id="s2Goals">
+      ${GOALS.map(g => s2GoalCardHTML(g, s[g.id])).join('')}
+    </div>
+
+    <button type="button" class="entry-row" data-goto="5" data-goto-msg="资产负债与规划用途：修改用途只更新草稿，返回时统一确认">
+      <span>资产负债与规划用途<small>通用资金、专项绑定与锁定项一目了然</small></span><span class="entry-arrow">›</span>
+    </button>
+    <button type="button" class="entry-row" data-goto="3" data-goto-msg="已打开智算参数抽屉（消费上浮、留存、宽限、过桥等）" onclick="">
+      <span>智算参数<small>当前：消费上浮 ${state.params.uplift}% · 现金留存 ${state.params.cashMonths} 个月 · 再平衡 ${state.params.cadence} 个月</small></span><span class="entry-arrow">›</span>
+    </button>
+  `;
+  const body = document.getElementById('p2Body');
+  const prevTop = body.scrollTop;
+  body.innerHTML = html;
+  body.scrollTop = prevTop;
+  renderP2Overlays();
+  document.getElementById('p2UndoBtn').disabled = false;
+}
+
+function s2GoalCardHTML(g, scale) {
+  const b = s2SliderBounds(g.id);
+  const locked = !s2.budgetEditing;
+  const total = goalTotalWan(g.id, scale);
+  let hint = '';
+  if (g.id === 'GIFT') {
+    const gc = giftCalc(scale);
+    hint = gc.needsSale
+      ? `本次 ${wan(gc.total)} 低于指定实物参考价值 ${wan(gc.P)}，可能需要卖掉房产或其他实物后再按金额赠与（仅为假设，未执行出售）。`
+      : `完整保留指定实物 ${wan(gc.assets)}，另安排金额 ${wan(gc.cash)}；原资产绑定不改变。`;
+    if (b.minA > 0) hint = `建议中不自动出售指定实物（${b.minA}% 以下区间置灰）· ` + hint;
+  } else if (g.id === 'EDUCATION') {
+    hint = `${scale}% 为本次教育总预算，可通过选择学校、节约生活费或两者结合调整，具体由你判断。`;
+  }
+  const lockSvg = `<span class="lock-ico" data-s2-lock="${g.id}" ${locked ? '' : 'hidden'} title="建议锁定状态；勾选「我想自己调整」后可拖动" aria-label="当前锁定"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg></span>`;
+  return `<div class="goal-card" style="--gc:${g.color};padding:11px 11px 10px" data-s2-card="${g.id}">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+      <strong style="font-size:12.8px;color:var(--t1)">${esc(g.name)}</strong>
+      <div style="display:flex;align-items:center;gap:6px">
+        ${lockSvg}
+        <output class="num" data-s2-out="${g.id}" style="font:700 16px Rubik,sans-serif;color:var(--primary-dark)">${scale}%</output>
+        <button type="button" class="q-btn" data-s2-help="${g.id}" aria-label="${esc(g.name)}比例说明">?</button>
+      </div>
+    </div>
+    <div class="bpair" style="margin-top:4px"><span>原预算<b>${wan(g.base)}</b></span><span>当前预算<b data-s2-amt="${g.id}">${wan(total)}</b></span></div>
+    <div class="sld-row">
+      <input type="range" class="rng" data-s2-slider="${g.id}" min="${b.min}" max="${b.max}" step="5" value="${scale}" ${locked ? 'disabled' : ''} style="${rangeFill(scale, b.min, b.max, b.minA, locked)}" aria-label="${esc(g.name)}当前比例">
+      <button type="button" class="sld-detail" data-p1-detail-jump="${g.id}" data-s2-detail="${g.id}" aria-label="查看${esc(g.name)}详情">›</button>
+    </div>
+    ${hint ? `<div class="rule-hint" data-s2-hint="${g.id}">${esc(hint)}</div>` : ''}
+  </div>`;
+}
+
+function s2LiveUpdate(idChanged) {
+  const s = s2.draft;
+  const last = state.run;
+  const elChg = document.getElementById('s2BudgetChg');
+  if (elChg) elChg.textContent = budgetChangeLabel(last.scales, s, last.cov);
+  GOALS.forEach(g => {
+    const val = s[g.id];
+    const out = document.querySelector(`[data-s2-out="${g.id}"]`);
+    if (out) out.textContent = val + '%';
+    const amt = document.querySelector(`[data-s2-amt="${g.id}"]`);
+    if (amt) amt.textContent = wan(goalTotalWan(g.id, val));
+    const sl = document.querySelector(`[data-s2-slider="${g.id}"]`);
+    if (sl) { const b = s2SliderBounds(g.id); sl.style.cssText = rangeFill(val, b.min, b.max, b.minA, !s2.budgetEditing); }
+    const hintEl = document.querySelector(`[data-s2-hint="${g.id}"]`);
+    if (hintEl && g.id === 'GIFT') {
+      const gc = giftCalc(val), b = s2SliderBounds('GIFT');
+      const baseHint = gc.needsSale
+        ? `本次 ${wan(gc.total)} 低于指定实物参考价值 ${wan(gc.P)}，可能需要卖掉房产或其他实物后再按金额赠与（仅为假设，未执行出售）。`
+        : `完整保留指定实物 ${wan(gc.assets)}，另安排金额 ${wan(gc.cash)}；原资产绑定不改变。`;
+      hintEl.textContent = (b.minA > 0 ? `建议中不自动出售指定实物（${b.minA}% 以下区间置灰）· ` : '') + baseHint;
+    } else if (hintEl && g.id === 'EDUCATION') {
+      hintEl.textContent = `${val}% 为本次教育总预算，可通过选择学校、节约生活费或两者结合调整，具体由你判断。`;
+    }
+  });
+  if (s2.suggest && idChanged) {
+    s2.suggest.edits[s2.suggest.active] = { ...s };
+  }
+  const active = s2.suggest ? s2.suggest.active : 'ORIGINAL';
+  const mod = s2Modified(active);
+  const estRun = !mod ? makeRun(s, state.params, state.assetDeltaWan) : null;
+  const estEl = document.getElementById('s2EstLine');
+  if (estEl) estEl.innerHTML = estRun
+    ? `<div class="tiny" style="margin-top:4px;color:var(--t3)">预计覆盖率 <b class="num" style="color:var(--primary-dark)">${pct(estRun.cov)}</b>　预计${diffText(estRun.diff)}</div>`
+    : `<div class="pending-est">已微调预算：重新测算后查看覆盖率和资金差额</div>`;
+  const rBtn = document.getElementById('s2RestoreBtn');
+  if (rBtn) rBtn.disabled = sameScales(s, s2InitialScales());
+}
+
+function renderP2Overlays() {
+  const root = document.getElementById('phone-2').querySelector('.ph-in');
+  root.querySelectorAll('.js-p2-ovl').forEach(el => el.remove());
+  let h = '';
+  if (s2.compareOpen) {
+    const order = s2Order();
+    const cols = order.map(id => {
+      const activeNow = id === s2.suggest.active;
+      const cfgS = activeNow ? s2.draft : (s2.suggest.edits[id] || s2.suggest.rec[id]);
+      const modified = !sameScales(cfgS, s2.suggest.rec[id]);
+      const r = modified ? null : makeRun(cfgS, state.params, state.assetDeltaWan);
+      return { id, label: s2TabObj(id).label, s: cfgS, modified, activeNow, r };
+    });
+    const td = (label, fn, foot) => `<tr><th>${label}</th>${cols.map(c => `<td class="${c.activeNow ? 'hl' : ''} ${foot ? 'num' : 'num'}" style="text-align:right;min-width:66px">${fn(c)}</td>`).join('')}</tr>`;
+    h += `<div class="ovl js-p2-ovl" data-p2-ovl-close><div class="sheet" style="max-height:86%">
+      <div class="sheet-handle"></div>
+      <div class="sheet-hd"><h3>比较方案</h3><button type="button" class="sheet-x" data-p2-ovl-close aria-label="关闭">×</button></div>
+      <div class="sheet-bd">
+        <p class="tiny" style="margin:0 0 8px">切换方案只预览当前草稿；点击底部“按此假设重新测算”才会提交。</p>
+        <div style="overflow-x:auto;border:1px solid var(--border);border-radius:12px;padding:8px">
+          <table style="border-collapse:collapse;font-size:11px;width:100%">
+            <thead><tr><th style="text-align:left;color:var(--t4);font-weight:500;padding:4px 4px 8px 0;min-width:74px">单位 · 万元</th>
+              ${cols.map(c => `<th style="text-align:right;padding:4px 5px 8px;color:${c.activeNow ? 'var(--primary-dark)' : 'var(--t1)'}">${c.label}${c.modified ? '<br><small style="font-weight:400;font-size:10px">已调整</small>' : ''}${c.activeNow ? '<br><small style="font-weight:400;font-size:10px;color:var(--primary-dark)">当前</small>' : ''}</th>`).join('')}</tr></thead>
+            <tbody>
+              ${GOALS.map(g => `<tr><th style="text-align:left;font-weight:400;color:var(--t3);padding:5px 4px 5px 0;white-space:nowrap">${g.short.replace('预算','')}</th>${cols.map(c => `<td class="num" style="text-align:right;padding:5px;color:${c.activeNow?'var(--primary-dark)':'var(--t1)'}">${(goalTotalWan(g.id, c.s[g.id])).toFixed(1)}</td>`).join('')}</tr>`).join('')}
+            </tbody>
+            <tfoot style="border-top:1px solid var(--border);font-weight:600">
+              ${td('预算合计', c => sumTotalBudget(c.s).toFixed(1))}
+              ${td('调整场景', c => GOALS.filter(g => c.s[g.id] !== 100).length + ' 个')}
+              ${td('预计覆盖率', c => c.r ? pct(c.r.cov) : '待重算')}
+              ${td('预计差额', c => c.r ? diffText(c.r.diff) : '待重算')}
+            </tfoot>
+          </table>
+        </div>
+        <p class="tiny" style="margin-top:8px">传承列展示含指定实物的目标总额；覆盖率与资金差额按通用现金需求计算，两者口径不同。</p>
+      </div>
+      <div class="sheet-ft"><button type="button" class="btn btn-p btn-full" data-p2-ovl-close>返回当前方案</button></div>
+    </div></div>`;
+  }
+  if (s2.helpId) {
+    const g = GMAP[s2.helpId];
+    const val = s2.draft[s2.helpId];
+    const ruleText = val === 0
+      ? '场景中已规划的人员、时间及其他条件保持不变；当前比例为 0%，暂不为该目标安排金额。将比例调高即可重新纳入。'
+      : g.rule.replaceAll('X%', val + '%').replace('T=(原实物参考价值+原固定金额)×X%', `T=(原实物参考价值+原固定金额)×${val}%`);
+    h += `<div class="ovl ovl-center js-p2-ovl" data-p2-ovl-close><div class="dlg" style="text-align:left">
+      <h3 style="text-align:left;font-size:15px">${esc(g.name)} · ${val}% 的含义</h3>
+      <div class="card" style="background:#fff8f1;border:1px solid #f3ddc8;box-shadow:none;padding:10px 12px;margin-bottom:10px">
+        <strong style="font-size:12px;color:#915323">保持什么，调整什么</strong>
+        <p style="text-align:left;margin:5px 0 0;font-size:12px;color:var(--t2)">${esc(ruleText)}</p>
+      </div>
+      ${g.id === 'CAR' ? `<div class="card" style="box-shadow:none;border:1px solid var(--border);padding:10px 12px;margin-bottom:10px"><strong style="font-size:12px">资金方案（按调整后预算重算）</strong><p style="text-align:left;margin:4px 0 0;font-size:11.5px;color:var(--t3)">智算建议按原金额比较全款与贷款；调整后按落地总预算重新计算首付、贷款本金、月供与税费，明确禁止贷款的原输入仍保持全款。</p></div>` : ''}
+      <div class="dlg-btns"><button type="button" class="btn btn-p" data-p2-ovl-close>知道了</button></div>
+    </div></div>`;
+  }
+  if (s2.detailId) {
+    const g = GMAP[s2.detailId];
+    h += `<div class="ovl js-p2-ovl" data-p2-ovl-close><div class="sheet" style="max-height:88%">
+      <div class="sheet-handle"></div>
+      <div class="sheet-hd"><h3>${esc(g.name)}</h3><button type="button" class="sheet-x" data-p2-ovl-close aria-label="关闭">×</button></div>
+      <div class="sheet-bd">${sceneDetailHTML(s2.detailId, s2.draft[s2.detailId])}
+        <button type="button" class="btn btn-o btn-full" data-s2-reset-scene="${g.id}" style="margin-top:10px;min-height:40px">恢复该目标为场景原预算 100%</button>
+      </div>
+      <div class="sheet-ft"><button type="button" class="btn btn-p btn-full" data-p2-ovl-close>关闭</button></div>
+    </div></div>`;
+  }
+  root.insertAdjacentHTML('beforeend', h);
+}
+
+function p2SelectTab(id) {
+  if (!s2.suggest) return;
+  const s = s2.suggest;
+  if (!s.order.includes(id) || s.active === id) return;
+  s.edits[s.active] = { ...s2.draft };
+  s.active = id;
+  if (!s.visited.includes(id)) s.visited.push(id);
+  s2.draft = { ...(s.edits[id] || s.rec[id]) };
+  renderP2();
+}
+function p2SelectNeighbor(dir) {
+  if (!s2.suggest) return;
+  const order = s2.suggest.order;
+  if (order.length < 2) return;
+  const idx = order.indexOf(s2.suggest.active);
+  const next = order[(idx + dir + order.length) % order.length];
+  p2SelectTab(next);
+}
+
+let p2SugTimer = null;
+function p2ToggleSuggest(on) {
+  if (on) {
+    const entry = { ...s2.draft };
+    const sig = suggestSignature(entry, state.params);
+    if (s2.savedCache && s2.savedCache.sig === sig) {
+      s2.suggest = clone(s2.savedCache.data);
+      // Set 不存在于 JSON 结构中，恢复后正常可用
+      s2.draft = { ...(s2.suggest.edits[s2.suggest.active] || (s2.suggest.active === 'ORIGINAL' ? s2.suggest.entryScales : s2.suggest.rec[s2.suggest.active])) };
+      renderP2();
+      toast('条件未变，已恢复上次生成的建议与草稿');
+      return;
+    }
+    document.getElementById('p2Motto').textContent = MOTTO;
+    document.getElementById('p2WaitOvl').hidden = false;
+    const btn = document.querySelector('[data-s2-suggest-switch]');
+    if (btn) btn.setAttribute('aria-checked', 'true');
+    clearTimeout(p2SugTimer);
+    p2SugTimer = setTimeout(() => {
+      p2SugTimer = null;
+      document.getElementById('p2WaitOvl').hidden = true;
+      s2.suggest = buildSuggestion(entry);
+      s2.draft = { ...(s2.suggest.edits[s2.suggest.active] || s2.suggest.rec[s2.suggest.active]) };
+      renderP2();
+    }, 1400);
+  } else {
+    clearTimeout(p2SugTimer); p2SugTimer = null;
+    document.getElementById('p2WaitOvl').hidden = true;
+    if (s2.suggest) {
+      s2.draft = { ...(s2.suggest.edits['ORIGINAL'] || s2.suggest.entryScales) };
+      s2.savedCache = { sig: suggestSignature(s2.suggest.entryScales, state.params), data: clone(s2.suggest) };
+    }
+    s2.suggest = null;
+    renderP2();
+  }
+}
+document.getElementById('p2WaitCancel').addEventListener('click', () => {
+  clearTimeout(p2SugTimer); p2SugTimer = null;
+  document.getElementById('p2WaitOvl').hidden = true;
+  renderP2();
+});
+
+document.getElementById('p2Body').addEventListener('click', e => {
+  if (e.target.closest('[data-s2-suggest-switch]')) { p2ToggleSuggest(!s2.suggest); return; }
+  const mv = e.target.closest('[data-s2-move]');
+  if (mv) { p2SelectNeighbor(+mv.dataset.s2Move); return; }
+  if (e.target.closest('[data-s2-restore]')) {
+    s2.draft = s2InitialScales();
+    if (s2.suggest) s2.suggest.edits[s2.suggest.active] = { ...s2.draft };
+    renderP2();
+    toast('已恢复当前方案的初始比例（其他方案草稿不受影响）');
+    return;
+  }
+  if (e.target.closest('[data-s2-compare]')) { if (s2Order().length > 1) { s2.compareOpen = true; renderP2Overlays(); } return; }
+  const h = e.target.closest('[data-s2-help]');
+  if (h) { s2.helpId = h.dataset.s2Help; renderP2Overlays(); return; }
+  const d = e.target.closest('[data-s2-detail]');
+  if (d) { s2.detailId = d.dataset.s2Detail; renderP2Overlays(); return; }
+});
+document.getElementById('p2Body').addEventListener('input', e => {
+  const sl = e.target.closest('[data-s2-slider]');
+  if (!sl) return;
+  s2.draft[sl.dataset.s2Slider] = +sl.value;
+  s2LiveUpdate(sl.dataset.s2Slider);
+});
+document.getElementById('p2Body').addEventListener('change', e => {
+  if (e.target.closest('[data-s2-edit-chk]')) {
+    s2.budgetEditing = e.target.checked;
+    GOALS.forEach(g => {
+      const sl = document.querySelector(`[data-s2-slider="${g.id}"]`);
+      if (sl) { const b = s2SliderBounds(g.id); sl.disabled = !s2.budgetEditing; sl.value = s2.draft[g.id]; sl.style.cssText = rangeFill(s2.draft[g.id], b.min, b.max, b.minA, !s2.budgetEditing); }
+      const lk = document.querySelector(`[data-s2-lock="${g.id}"]`);
+      if (lk) lk.hidden = s2.budgetEditing;
+    });
+    if (!s2.suggest) {
+      const fb = document.getElementById('s2Feedback');
+      if (fb) fb.textContent = s2.budgetEditing ? '已开启自己调整：拖动滑杆只改变本次假设，重新测算后生效。' : '各场景的原预算为 100%。';
+    }
+  }
+});
+document.getElementById('phone-2').addEventListener('click', e => {
+  if (e.target.closest('button[data-p2-ovl-close]') || (e.target.classList.contains('ovl') && e.target.hasAttribute('data-p2-ovl-close'))) {
+    s2.compareOpen = false; s2.helpId = null; s2.detailId = null;
+    renderP2Overlays();
+    return;
+  }
+  const rs = e.target.closest('[data-s2-reset-scene]');
+  if (rs) {
+    const id = rs.dataset.s2ResetScene;
+    s2.draft[id] = 100;
+    s2.detailId = null;
+    renderP2();
+  }
+});
+document.getElementById('p2UndoBtn').addEventListener('click', () => {
+  // 撤销本轮调整：草稿回到上一次测算时的整套设置
+  s2.draft = { ...state.run.scales };
+  if (s2.suggest) {
+    s2.suggest = buildSuggestion(s2.draft);
+    s2.draft = { ...s2.suggest.rec[s2.suggest.active] };
+  }
+  renderP2();
+  toast('已撤销本轮未提交的调整，恢复为上次测算时的设置');
+});
+
+document.getElementById('p2RunBtn').addEventListener('click', () => {
+  if (p2SugTimer) return;
+  document.getElementById('p2RunOvl').hidden = false;
+  setTimeout(() => {
+    document.getElementById('p2RunOvl').hidden = true;
+    applyNewRun(s2.draft, state.params, state.assetDeltaWan);
+    s1.preset = null;
+    s4.saveState = 'draft';
+    s1PresetSync();
+    renderP1(); renderP4();
+    pulsePhone(1);
+    toast(`重算完成：整体覆盖率 ${pct(state.run.cov)}，${state.run.diff === null ? '无需通用资金' : diffText(state.run.diff)}`);
+  }, 1200);
+});
+function s1PresetSync() {
+  for (const [k, p] of Object.entries(PRESETS)) {
+    if (sameScales(p.scales, state.run.scales)) { s1.preset = k; return; }
+  }
+  s1.preset = null;
+}
+
+/* ==================== 3. 智算参数 Bottom Sheet ==================== */
+let p3Draft = clone(state.params);
+let p3SavedGrace = state.params.grace || 0;
+let p3SavedRate = state.params.bridgeRate || 3;
+let p3DirtyCheck = null;
+const p3ui = { sheetOpen: true, modal: null, collapseRisk: false, showPFC: false };
+
+function p3RenderBackdrop() {
+  const el = document.getElementById('p3BackBody');
+  el.innerHTML = `
+    <section class="adj-top">
+      <div class="adj-nums">
+        <div><span>调整前资金差额</span><strong>${diffText(state.run.diff)}</strong></div>
+        <div><span>本轮预算变化</span><strong>未调整</strong></div>
+      </div>
+    </section>
+    <div class="card-title" style="font-size:13px;margin:4px 0 8px"><span>各场景预算</span></div>
+    ${GOALS.slice(0, 3).map(g => `<div class="goal-card" style="--gc:${g.color}"><div class="goal-name" style="font-size:12.5px">${g.name}<span class="goal-tag">${state.run.scales[g.id]}%</span></div><div class="bpair"><span>原预算<b>${wan(g.base)}</b></span><span>当前预算<b>${wan(goalTotalWan(g.id, state.run.scales[g.id]))}</b></span></div></div>`).join('')}
+    <button type="button" class="entry-row" style="background:#fff5ec;border:1px dashed #ecc8ac;justify-content:center;color:var(--primary-dark);font-size:12px" data-p3-open>
+      ＋ 打开「智算参数」抽屉
+    </button>
+  `;
+}
+function p3OpenSheet() {
+  p3Draft = clone(state.params);
+  p3SavedGrace = state.params.grace || 0;
+  p3SavedRate = state.params.bridgeRate || p3SavedRate;
+  p3ui.sheetOpen = true;
+  p3ui.modal = null;
+  p3Render();
+}
+function p3IsDirty() { return JSON.stringify(p3Draft) !== JSON.stringify(state.params); }
+function p3TryClose() {
+  if (p3IsDirty()) { p3ui.modal = 'dirty'; p3Render(); }
+  else { p3ui.sheetOpen = false; p3ui.modal = null; p3Render(); }
+}
+function p3Render() {
+  const root = document.getElementById('p3OvlRoot');
+  p3RenderBackdrop();
+  if (!p3ui.sheetOpen) { root.innerHTML = ''; return; }
+  const p = p3Draft;
+  const graceLocked = p.cashMonths === 1;
+  const shownGrace = graceLocked ? 0 : p.grace;
+  const graceTicks = [0,1,2,3].map(m => `<button type="button" class="tk ${shownGrace===m?'is-on':''}" style="left:${m/12*100}%" data-p3-grace-tk="${m}" ${graceLocked?'disabled':''}>${m}</button>`).join('');
+  const riskAgeOff = !p.useDefaultRisk || p.riskDrop === 0;
+  const riskDis = p.useDefaultRisk;
+
+  root.innerHTML = `
+    <div class="ovl" data-p3-bg>
+      <div class="sheet" style="height:91%;max-height:91%">
+        <div class="sheet-handle"></div>
+        <div class="sheet-hd"><h3>智算参数</h3><button type="button" class="sheet-x" data-p3-close aria-label="关闭智算参数">×</button></div>
+        <div class="sheet-bd">
+          <div class="setting">
+            <label class="s-lb" for="p3Up">日常消费上浮比例 <output id="p3UpOut">${p.uplift}%</output></label>
+            <input type="range" class="rng" id="p3Up" min="0" max="30" step="5" value="${p.uplift}" style="${rangeFill(p.uplift,0,30)}">
+            <div class="range-ends"><span>0%</span><span>30%</span></div>
+            <small class="s-hint" id="p3UpHint"></small>
+          </div>
+
+          <div class="setting">
+            <label class="s-lb" for="p3Cash">现金留存 <output id="p3CashOut">${p.cashMonths} 个月全口径支出</output></label>
+            <input type="range" class="rng" id="p3Cash" min="1" max="12" step="1" value="${p.cashMonths}" style="${rangeFill(p.cashMonths,1,12)}">
+            <div class="range-ends"><span>1 个月</span><span>12 个月</span></div>
+            <small class="s-hint" id="p3CashHint"></small>
+          </div>
+
+          <div class="setting" id="p3GraceWrap">
+            <label class="s-lb" for="p3Grace">允许连续低于安全垫的月数 <output id="p3GraceOut">${shownGrace} 个月</output></label>
+            <input type="range" class="rng" id="p3Grace" min="0" max="12" step="1" value="${shownGrace}" ${graceLocked ? 'disabled' : ''} style="${rangeFill(shownGrace,0,12,0,graceLocked)}">
+            <div class="ticks">${graceTicks}<span class="tk dis" style="left:auto;right:0;transform:none">12 个月</span></div>
+            <small class="s-hint" id="p3GraceHint"></small>
+          </div>
+
+          <div class="setting">
+            <div class="s-lb">再平衡周期 <output id="p3CadOut">每 ${p.cadence} 个月</output></div>
+            <div class="cad-pills" id="p3CadPills">
+              ${[3,6,12].map(m => `<button type="button" class="${p.cadence===m?'is-on':''}" data-p3-cad="${m}">${m} 个月</button>`).join('')}
+            </div>
+            <small class="s-hint">主动优化周期暂定 12 个月；复核间隔内按月检查付款、安全垫与风险，必要时提前变现或降险，不等复核月。</small>
+          </div>
+
+          <div class="setting">
+            <div class="s-lb">主理人风险偏好（只读） <output>C3 平衡</output></div>
+            <input type="range" class="rng" min="1" max="5" step="1" value="3" disabled style="${rangeFill(3,1,5)}">
+            <div class="range-ends"><span>C1 保守</span><span>C2 稳健</span><span style="color:var(--primary-dark);font-weight:600">C3 平衡</span><span>C4 进取</span><span>C5 激进</span></div>
+            <small class="s-hint">沿用管家中主理人的风险偏好；需要修改请打开主理人信息页面更新。期限上限与风险偏好取更严格者。</small>
+          </div>
+
+          <div class="setting">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <button type="button" class="s-lb" data-p3-collapse aria-expanded="${p3ui.collapseRisk ? 'false':'true'}">到达一定年龄后降低风险 <span style="color:var(--t4);margin-left:4px;font-weight:400">${p3ui.collapseRisk?'›':'⌄'}</span></button>
+              <label class="chk-inline" style="font-size:11px"><input type="checkbox" data-p3-defrisk ${p.useDefaultRisk ? 'checked' : ''}>使用默认值</label>
+            </div>
+            <div id="p3RiskBody" ${p3ui.collapseRisk ? 'hidden' : ''}>
+              <label class="s-lb" for="p3Age" style="margin-top:8px;font-size:11.5px;font-weight:400;color:var(--t3)">开始年龄 <output id="p3AgeOut" style="font-size:12px">${p.riskAge} 岁</output></label>
+              <input type="range" class="rng" id="p3Age" min="45" max="90" step="1" value="${p.riskAge}" ${riskDis || p.riskDrop===0 ? 'disabled' : ''} style="${rangeFill(p.riskAge,45,90,45,riskDis || p.riskDrop===0)}">
+              <label class="s-lb" for="p3Drop" style="margin-top:8px;font-size:11.5px;font-weight:400;color:var(--t3)">降低档位 <output id="p3DropOut" style="font-size:12px">${p.riskDrop === 0 ? '不降低' : '降低 ' + p.riskDrop + ' 档'}</output></label>
+              <input type="range" class="rng" id="p3Drop" min="0" max="4" step="1" value="${p.riskDrop}" ${riskDis ? 'disabled' : ''} style="${rangeFill(p.riskDrop,0,4,0,riskDis)}">
+              <div class="range-ends"><span>0 档</span><span>4 档</span></div>
+              <small class="s-hint" id="p3RiskHint">整体组合风险最多降至 C1；修改的是整体上限，不直接限制单只产品。</small>
+            </div>
+          </div>
+
+          <div class="setting">
+            <label class="s-lb" for="p3Bridge">无抵押贷款过桥额度 <output id="p3BridgeOut">${p.bridgeLimit} 万元</output></label>
+            <input type="range" class="rng" id="p3Bridge" min="0" max="100" step="5" value="${p.bridgeLimit}" style="${rangeFill(p.bridgeLimit,0,100,0,false).replace('#FFFFFF 100%)', '#FFFFFF 50%,#E2E3E6 50%,#E2E3E6 100%)')}">
+            <div class="ticks"><span class="tk" style="left:0;transform:none">0</span><span class="tk" style="left:50%;color:var(--t3)">50 万元</span><span class="tk dis" style="left:auto;right:0;transform:none">100 万元</span></div>
+            <small class="s-hint" id="p3BridgeHint"></small>
+          </div>
+
+          <div class="setting" id="p3RateWrap">
+            <label class="s-lb" for="p3Rate">无抵押贷款年利率 <output id="p3RateOut">${p.bridgeRate}%</output></label>
+            <input type="range" class="rng" id="p3Rate" min="0" max="10" step="0.5" value="${p.bridgeRate}" ${p.bridgeLimit === 0 ? 'disabled' : ''} style="${rangeFill(p.bridgeRate,0,10,0,p.bridgeLimit===0)}">
+            <div class="range-ends"><span>0%（免息）</span><span>10%</span></div>
+            <small class="s-hint" id="p3RateHint"></small>
+          </div>
+
+          <div class="setting">
+            <label class="s-lb" for="p3Growth">传承交付后年化增长率 <output id="p3GrowthOut">${p.legacyGrowth}%</output></label>
+            <input type="range" class="rng" id="p3Growth" min="0" max="10" step="1" value="${p.legacyGrowth}" style="${rangeFill(p.legacyGrowth,0,10)}">
+            <div class="range-ends"><span>0%</span><span>10%</span></div>
+            <small class="s-hint">仅用于财富曲线开启「包含传承规划」时的展示估算，不影响家庭资金安排、规划覆盖率或智算建议。</small>
+          </div>
+
+          <div class="setting" style="padding-bottom:4px">
+            <button type="button" class="s-lb" data-p3-pfc style="width:100%">投资组合实现方式 <output style="font-weight:600">公募基金 ›</output></button>
+            <small class="s-hint">以五档模拟公募组合承接对应期限资金，保留留现对照；所有组合参数仅作测算假设。</small>
+          </div>
+        </div>
+        <div class="sheet-ft">
+          <button type="button" class="btn btn-s" data-p3-reset>重置</button>
+          <button type="button" class="btn btn-p" data-p3-done>完成</button>
+        </div>
+      </div>
+    </div>
+    ${p3ui.modal === 'dirty' ? `
+    <div class="ovl ovl-center" style="z-index:55" data-p3-mclose>
+      <div class="dlg"><h3>智算参数有修改</h3><p>保存后将按当前方案预算和新参数一次重新测算；放弃修改则保留原参数。</p>
+        <div class="dlg-btns"><button type="button" class="btn btn-s" data-p3-mact="discard">放弃修改</button><button type="button" class="btn btn-p" data-p3-mact="apply">保存并重新测算</button></div>
+        <div class="dlg-stack"><button type="button" data-p3-mact="cancel">继续修改</button></div>
+      </div>
+    </div>` : ''}
+    ${p3ui.showPFC ? `
+    <div class="ovl ovl-center" style="z-index:55" data-p3-pfc-bg>
+      <div class="sheet" style="max-height:86%;border-radius:20px">
+        <div class="sheet-hd"><h3>投资组合实现方式</h3><button type="button" class="sheet-x" data-p3-pfc-close aria-label="关闭">×</button></div>
+        <div class="sheet-bd">
+          <p class="muted" style="margin-top:0">五档模拟公募组合（费后年化与波动为试算参数）：</p>
+          ${[['P01 · 货币组合','R1','1.5%','0.3%','近期备款、0–2 个月用款'],['P02 · 短债组合','R2','2.5%','2.0%','3–12 个月低波动资金'],['P03 · 低波均衡组合','R3','4.5%','4.5%','13–36 个月稳健资金'],['P04 · 稳健增利组合','R4','6.5%','9.0%','37–60 个月且风险适配'],['P05 · 长期进取组合','R5','9.0%','15.0%','61 个月以上且风险适配']].map(r => `
+            <div class="kv-row"><span><b style="display:block;text-align:left;color:var(--t1)">${r[0]}</b><small style="color:var(--t4);font-size:10.5px">${r[4]}</small></span><span class="num" style="font-size:11.5px">${r[1]} · 收益 ${r[2]}<br><small style="color:var(--t4)">波动 ${r[3]}</small></span></div>`).join('')}
+          <p class="tiny" style="margin-top:8px">以上为模拟收益与波动假设，不构成收益承诺。组合及产品风险等级同时受资金期限上限与家庭风险偏好限制，取更严格者。</p>
+        </div>
+        <div class="sheet-ft"><button type="button" class="btn btn-p btn-full" data-p3-pfc-close>知道了</button></div>
+      </div>
+    </div>` : ''}
+  `;
+  p3SyncLive();
+}
+
+function p3SyncLive() {
+  const p = p3Draft;
+  const up = document.getElementById('p3Up');
+  if (!up) return;
+  document.getElementById('p3UpOut').textContent = p.uplift + '%';
+  up.style.cssText = rangeFill(p.uplift, 0, 30);
+  const extraMonth = 1.5 * p.uplift / 100 * 10000;
+  document.getElementById('p3UpHint').textContent = p.uplift === 0
+    ? '按每月预计的日常消费上浮，不逐年叠加。当前每月额外日常消费为 0 元，剩余可支配结余全部用于规划。'
+    : `每月额外日常消费约 +${Math.round(extraMonth)} 元（月供、保费等不变）；未来安全垫按上浮后的常规支出重算。`;
+
+  const cash = document.getElementById('p3Cash');
+  document.getElementById('p3CashOut').textContent = `${p.cashMonths} 个月全口径支出`;
+  cash.style.cssText = rangeFill(p.cashMonths, 1, 12);
+  document.getElementById('p3CashHint').textContent = `按当前参数估算安全垫约 ${wan(cushionWan(p))}（月末滚动保留未来 ${p.cashMonths} 个月常规支出）；购房、购车等规划付款另行预留。`;
+
+  const gl = document.getElementById('p3Grace');
+  const locked = p.cashMonths === 1;
+  const shown = locked ? 0 : p.grace;
+  gl.disabled = locked;
+  gl.value = shown;
+  gl.style.cssText = rangeFill(shown, 0, 12, 0, locked);
+  document.getElementById('p3GraceOut').textContent = shown + ' 个月';
+  document.querySelectorAll('[data-p3-grace-tk]').forEach(b => {
+    const m = +b.dataset.p3GraceTk;
+    b.disabled = locked;
+    b.classList.toggle('is-on', shown === m);
+  });
+  document.getElementById('p3GraceHint').textContent = locked
+    ? '现金留存为 1 个月时不启用安全垫宽限（按 0 生效）；调回 2 个月及以上可恢复上次选择。'
+    : shown === 0 ? '默认不放宽逐月安全垫约束；宽限不生成收入或新增债务，且结束后须补足。' : `计划内最多连续 ${shown} 个月低于安全垫，仍至少保留 1 个月常规支出，宽限期结束后补足。`;
+
+  const age = document.getElementById('p3Age');
+  const drop = document.getElementById('p3Drop');
+  age.disabled = p.useDefaultRisk || p.riskDrop === 0;
+  age.value = p.riskAge;
+  age.style.cssText = rangeFill(p.riskAge, 45, 90, 45, age.disabled);
+  document.getElementById('p3AgeOut').textContent = p.riskAge + ' 岁';
+  drop.disabled = p.useDefaultRisk;
+  drop.value = p.riskDrop;
+  drop.style.cssText = rangeFill(p.riskDrop, 0, 4, 0, drop.disabled);
+  document.getElementById('p3DropOut').textContent = p.riskDrop === 0 ? '不降低' : `降低 ${p.riskDrop} 档`;
+
+  const br = document.getElementById('p3Bridge');
+  br.value = p.bridgeLimit;
+  const pvB = p.bridgeLimit;
+  br.style.cssText = `background:linear-gradient(to right,#EB9A59 0%,#EB9A59 ${Math.min(50,pvB)}%,#FFFFFF ${Math.min(50,pvB)}%,#FFFFFF 50%,#E2E3E6 50%,#E2E3E6 100%)`;
+  document.getElementById('p3BridgeOut').textContent = pvB + ' 万元';
+  document.getElementById('p3BridgeHint').textContent = pvB === 0
+    ? '0 万元表示不使用新增过桥借款。额度不是银行授信承诺。'
+    : `仅在家庭临时缺少现金时使用，5 万元一档、50 万元以上暂不可选。过桥只弥补时间差，须验证至本息全部还清。`;
+
+  const rate = document.getElementById('p3Rate');
+  rate.disabled = pvB === 0;
+  rate.value = p.bridgeRate;
+  rate.style.cssText = rangeFill(p.bridgeRate, 0, 10, 0, pvB === 0);
+  document.getElementById('p3RateOut').textContent = p.bridgeRate === 0 ? '0%（免息）' : p.bridgeRate + '%';
+  document.getElementById('p3RateHint').textContent = pvB === 0
+    ? '额度为 0 时利率保留原值但不可调整；重新启用额度后恢复。'
+    : `所有新增过桥统一按 ${p.bridgeRate}% 年利率测算（0% 表示无息），不为投资或利差主动举债。`;
+
+  const gr = document.getElementById('p3Growth');
+  gr.value = p.legacyGrowth;
+  gr.style.cssText = rangeFill(p.legacyGrowth, 0, 10);
+  document.getElementById('p3GrowthOut').textContent = p.legacyGrowth + '%';
+
+  document.querySelectorAll('[data-p3-cad]').forEach(b => b.classList.toggle('is-on', +b.dataset.p3Cad === p.cadence));
+  document.getElementById('p3CadOut').textContent = `每 ${p.cadence} 个月`;
+}
+
+document.getElementById('p3BackBody').addEventListener('click', e => {
+  if (e.target.closest('[data-p3-open]')) p3OpenSheet();
+});
+document.getElementById('p3OvlRoot').addEventListener('click', e => {
+  if (e.target.closest('[data-p3-open]')) { p3OpenSheet(); return; }
+  const bg = e.target.closest('[data-p3-bg]');
+  if (bg && e.target === bg) { p3TryClose(); return; }
+  if (e.target.closest('[data-p3-close]') || e.target.closest('[data-p3-done]')) { p3TryClose(); return; }
+  if (e.target.closest('[data-p3-reset]')) { p3Draft = { ...PARAM_DEF }; p3Render(); toast('已重置为默认参数（尚未提交）'); return; }
+  if (e.target.closest('[data-p3-collapse]')) { p3ui.collapseRisk = !p3ui.collapseRisk; p3Render(); return; }
+  const gt = e.target.closest('[data-p3-grace-tk]');
+  if (gt && !gt.disabled) { p3Draft.grace = +gt.dataset.p3GraceTk; p3SyncLive(); return; }
+  const cd = e.target.closest('[data-p3-cad]');
+  if (cd) { p3Draft.cadence = +cd.dataset.p3Cad; p3SyncLive(); return; }
+  if (e.target.closest('[data-p3-pfc]')) { p3ui.showPFC = true; p3Render(); return; }
+  if (e.target.closest('[data-p3-pfc-close]') || (e.target.closest('[data-p3-pfc-bg]') && e.target.hasAttribute('data-p3-pfc-bg'))) { p3ui.showPFC = false; p3Render(); return; }
+  const act = e.target.closest('[data-p3-mact]');
+  if (act) {
+    const a = act.dataset.p3Mact;
+    if (a === 'cancel') { p3ui.modal = null; p3Render(); }
+    else if (a === 'discard') { p3Draft = clone(state.params); p3ui.modal = null; p3ui.sheetOpen = false; p3Render(); toast('已放弃本次参数修改'); }
+    else if (a === 'apply') {
+      p3ui.modal = null; p3ui.sheetOpen = false;
+      applyNewRun(state.run.scales, p3Draft, state.assetDeltaWan);
+      s1PresetSync(); renderP1();
+      p3Render();
+      pulsePhone(1);
+      toast(`参数已生效并重新测算：覆盖率 ${pct(state.run.cov)}`);
+    }
+    return;
+  }
+  if (e.target.closest('[data-p3-mclose]') && e.target.hasAttribute('data-p3-mclose')) { p3ui.modal = null; p3Render(); }
+});
+document.getElementById('p3OvlRoot').addEventListener('input', e => {
+  const id = e.target.id;
+  if (id === 'p3Up') p3Draft.uplift = +e.target.value;
+  else if (id === 'p3Cash') {
+    const prevCash = p3Draft.cashMonths;
+    p3Draft.cashMonths = +e.target.value;
+    if (p3Draft.cashMonths === 1) {
+      if (prevCash > 1) p3SavedGrace = p3Draft.grace;
+      p3Draft.grace = 0;
+    } else if (prevCash === 1) {
+      p3Draft.grace = p3SavedGrace;
+    }
+  }
+  else if (id === 'p3Grace') p3Draft.grace = +e.target.value;
+  else if (id === 'p3Age') p3Draft.riskAge = +e.target.value;
+  else if (id === 'p3Drop') p3Draft.riskDrop = +e.target.value;
+  else if (id === 'p3Bridge') {
+    const prevZero = p3Draft.bridgeLimit === 0;
+    p3Draft.bridgeLimit = Math.min(50, +e.target.value);
+    e.target.value = p3Draft.bridgeLimit;
+    if (prevZero && p3Draft.bridgeLimit > 0) p3Draft.bridgeRate = p3SavedRate;
+    if (p3Draft.bridgeRate > 0) p3SavedRate = p3Draft.bridgeRate;
+  }
+  else if (id === 'p3Rate') { p3Draft.bridgeRate = +e.target.value; if (p3Draft.bridgeRate >= 0) p3SavedRate = p3Draft.bridgeRate; }
+  else if (id === 'p3Growth') p3Draft.legacyGrowth = +e.target.value;
+  else return;
+  p3SyncLive();
+});
+document.getElementById('p3OvlRoot').addEventListener('change', e => {
+  if (e.target.closest('[data-p3-defrisk]')) {
+    p3Draft.useDefaultRisk = e.target.checked;
+    if (p3Draft.useDefaultRisk) { p3Draft.riskAge = 60; p3Draft.riskDrop = 1; }
+    p3SyncLive();
+  }
+});
+p3Render();
+
+/* ==================== 4. 智算报告 ==================== */
+const s4 = {
+  layer:'goals', sec:'cover', actionSec:'tasks', sceneId:'EDUCATION',
+  wealthIdx: 11, withLegacy: false, saveState:'draft',
+  modal:null, shareOpen:false, sharePart:'goals', collapsed:false,
+  actionChecks:{}
+};
+const YEARS = Array.from({ length: 13 }, (_, i) => 2026 + i * 2.5).map(v => Math.round(v));
+YEARS[YEARS.length - 1] = 2056;
+const SECS_GOALS = [['cover','整体覆盖'],['wealth','财富曲线'],['scenes','场景详情'],['assets','资产用途'],['params','测算参数']];
+const SECS_ACT = [['tasks','近期行动'],['cash','资金留存'],['alloc','资产配置'],['future','未来安排'],['risk','风险与复核']];
+
+function renderP4() {
+  const chrome = document.getElementById('p4Chrome');
+  const body = document.getElementById('p4Body');
+  const dock = document.getElementById('p4Dock');
+  chrome.hidden = s4.collapsed;
+  if (s4.collapsed) {
+    body.innerHTML = `<div class="empty-reopen"><strong style="font-size:14px;color:var(--t1)">智算报告已收起</strong><p class="muted" style="margin:8px 0 14px">报告仍对应当前测算结果</p><button type="button" class="btn btn-p btn-full" data-p4-reopen>重新打开智算报告</button></div>`;
+    dock.style.display = 'none';
+    renderP4Overlays();
+    return;
+  }
+  dock.style.display = 'block';
+  document.querySelectorAll('[data-p4-layer]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p4Layer === s4.layer ? 'true' : 'false'));
+  const secs = s4.layer === 'goals' ? SECS_GOALS : SECS_ACT;
+  if (!secs.some(([k]) => k === (s4.layer === 'goals' ? s4.sec : s4.actionSec))) {
+    if (s4.layer === 'goals') s4.sec = 'cover'; else s4.actionSec = 'tasks';
+  }
+  const curSec = s4.layer === 'goals' ? s4.sec : s4.actionSec;
+  document.getElementById('p4RepNav').innerHTML = secs.map(([k, label]) => `<button type="button" class="${curSec===k?'is-on':''}" data-p4-sec="${k}">${label}</button>`).join('');
+
+  const r = state.run;
+  body.innerHTML = s4.layer === 'goals' ? p4GoalSectionHTML(r) : p4ActionSectionHTML(r);
+  if (s4.layer === 'goals' && s4.sec === 'wealth') drawWealthCurve();
+
+  // 底部按钮与 demo7 保存规则一致
+  const btnRow = (() => {
+    if (s4.saveState === 'draft') return `<button type="button" class="btn btn-s" data-p4-save="only">仅保存不开启追踪</button><button type="button" class="btn btn-p" data-p4-save="track">保存并开启追踪</button>`;
+    if (s4.saveState === 'savedOnly') return `<button type="button" class="dock-status" disabled>已保存未开启追踪</button><button type="button" class="btn btn-p" data-p4-save="track">保存并开启追踪</button>`;
+    return `<button type="button" class="btn btn-s" data-p4-share>分享报告</button><button type="button" class="dock-status" disabled>已开启追踪</button>`;
+  })();
+  dock.innerHTML = `<div style="display:flex;gap:10px;align-items:center">${btnRow}</div><div class="tiny" style="text-align:center;width:100%;margin-top:6px;font-size:10px">每户每自然月最多一份报告 · 仅生效报告参与追踪</div>`;
+  renderP4Overlays();
+}
+
+function p4GoalSectionHTML(r) {
+  if (s4.sec === 'cover') {
+    const nodes = [
+      ['2027-09', '教育缴费节点', wan(goalTotalWan('EDUCATION', r.scales.EDUCATION)) + '（全期预算口径）'],
+      ['2028-05', '购车计划窗口末月', wan(goalTotalWan('CAR', r.scales.CAR))],
+      ['2032-06', '中期大件添置', wan(goalTotalWan('APP', r.scales.APP))],
+      ['2046-08', '养老规划终点前最后传承交付', wan(goalTotalWan('GIFT', r.scales.GIFT))]
+    ];
+    return `
+      <section class="card">
+        <p class="quote-line">“把一家人最在意的事，放在同一本账里慢慢对齐。”</p>
+        <div class="center-cov">规划覆盖率 <strong>${pct(r.cov)}</strong></div>
+        <p class="muted" style="text-align:center;margin:6px 0 0">${esc(covSummaryText(r))}</p>
+        <details style="margin-top:10px;border-top:1px solid #F2F1EF;padding-top:8px">
+          <summary style="font-size:12px;color:var(--primary-dark);font-weight:600;cursor:pointer">关键节点（4 个） ›</summary>
+          ${nodes.map(n => `<div class="kv-row" style="margin-top:4px"><span><b style="display:block;text-align:left">${n[1]}</b><small style="color:var(--t4);font-size:10.5px">${n[0]}</small></span><span>${n[2]}</span></div>`).join('')}
+        </details>
+      </section>
+      <section class="card">
+        <div class="card-title"><span>原规划与当前预算</span><span class="tiny">仅展示本报告</span></div>
+        ${GOALS.map(g => `<div class="kv-row" style="padding:5px 0"><span><i style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${g.color};margin-right:6px"></i>${g.name}</span><span class="num">${wan(g.base)} → ${wan(goalTotalWan(g.id, r.scales[g.id]))}</span></div>`).join('')}
+      </section>
+      <section class="card">
+        <div class="card-title"><span>覆盖率口径说明</span></div>
+        <p class="muted" style="margin:6px 0 0">覆盖率表示共同实现比例（x），不是达成概率。完整核验覆盖全部目标的完整责任期与相关债务最终清偿月。</p>
+      </section>
+    `;
+  }
+  if (s4.sec === 'wealth') {
+    const lastIdx = YEARS.length - 1;
+    return `
+      <section class="card">
+        <div class="card-title"><span>家庭净资产曲线</span><span class="tiny" id="wYearRead">${YEARS[s4.wealthIdx]} 年末</span></div>
+        <div id="wealthSvgWrap" style="margin-top:6px"></div>
+        <label class="tiny" for="wYearRng" style="display:block;margin-top:4px">查看年份 <b id="wYearVal" style="color:var(--t1);font-size:12px">${YEARS[s4.wealthIdx]} 年</b></label>
+        <input type="range" class="rng" id="wYearRng" min="0" max="${lastIdx}" step="1" value="${s4.wealthIdx}" style="${rangeFill(s4.wealthIdx,0,lastIdx)}" aria-label="查看财富曲线年份">
+        <div class="range-ends"><span>${YEARS[0]} 年</span><span>${YEARS[lastIdx]} 年</span></div>
+        <div style="margin-top:10px;padding-top:8px;border-top:1px solid #F2F1EF;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:12px;color:var(--t2)">包含传承规划 <small class="tiny" style="display:block">叠加已交付价值及交付后增长</small></span>
+          <button type="button" class="sw-wrap" role="switch" aria-checked="${s4.withLegacy ? 'true':'false'}" data-p4-legacy><span class="sw"></span></button>
+        </div>
+        <p class="tiny" style="margin-top:8px">曲线含全部资产减全部负债（含自住房），独立于规划资金用途；启动年份标注该目标当前全期规划总额。</p>
+      </section>
+    `;
+  }
+  if (s4.sec === 'scenes') {
+    const g = GMAP[s4.sceneId];
+    const s = r.scales[s4.sceneId];
+    return `
+      <div class="mini-pills">${GOALS.map(x => `<button type="button" class="${x.id===s4.sceneId?'is-on':''}" data-p4-scene="${x.id}">${x.short.replace('预算','')}</button>`).join('')}</div>
+      <section class="card" style="border-top:3px solid ${g.color}">
+        <div style="font-size:14px;font-weight:700;color:var(--t1)">${esc(g.name)}</div>
+        <p class="tiny" style="margin:4px 0 10px">用户原选择与本次规划假设在同一字段对照</p>
+        <div class="kv-row"><span>场景中规划目标</span><span>${wan(g.base)}（100%）</span></div>
+        <div class="kv-row"><span>当前报告预算</span><b class="num" style="color:${g.color};font-size:14px">${wan(goalTotalWan(g.id, s))}（${s}%）</b></div>
+        <div class="kv-row"><span>支付安排</span><span>${g.id==='TRAVEL' ? '按原频次与月份分次发生' : g.id==='EDUCATION' ? '按原学段入学时间与学制分学年' : g.id==='CAR' ? '按窗口末月购置并入账资产与贷款' : '按原约定月份或交付月执行'}</span></div>
+        <div class="kv-row"><span>资金来源</span><span>可用现金结余优先，缺口部分比较按需变现与授权资源</span></div>
+        ${g.id === 'GIFT' ? `<div class="kv-row"><span>实物与现金拆分</span><span>保留实物 ${wan(giftCalc(s).assets)} · 现金 ${wan(giftCalc(s).cash)}</span></div>` : ''}
+        <p class="rule-hint" style="margin-top:10px">${esc(g.rule)}</p>
+      </section>
+    `;
+  }
+  if (s4.sec === 'assets') {
+    return `
+      <section class="card">
+        <div class="card-title"><span>纳入统筹的资产范围</span></div>
+        <p class="muted" style="margin:5px 0 0">用途决定能否变现与分配，估值仍全部进入家庭资产负债表。</p>
+        <div class="kv-row"><span>通用金融资产</span><span>活期存款、公募基金等 · 授权按需变现</span></div>
+        <div class="kv-row"><span>专项绑定账户</span><span>社保/企业年金/个人养老金绑定养老 · 公积金按购房规则</span></div>
+        <div class="kv-row"><span>传承指定实物</span><span>须保留至交付月（或经假设处置核验），不得重复筹款</span></div>
+        <div class="kv-row"><span>自住及不用于规划资产</span><span>参与家庭估值与风险口径分列，不进入自由资金池</span></div>
+      </section>
+      <button type="button" class="entry-row" data-goto="5" data-goto-msg="修改规划用途会作为新假设，需重新测算才更新报告"><span>查看并调整资产负债用途<small>修改需经确认并重新测算</small></span><span class="entry-arrow">›</span></button>
+    `;
+  }
+  const p = r.params;
+  return `
+    <section class="card">
+      <div class="card-title"><span>本次测算采用的参数快照</span><span class="tiny">随参数重算更新</span></div>
+      <div class="kv-row"><span>日常消费上浮</span><span class="num">${p.uplift}%（仅日常消费，不上浮月供保费）</span></div>
+      <div class="kv-row"><span>现金留存</span><span class="num">${p.cashMonths} 个月全口径支出（约 ${wan(cushionWan(p))}）</span></div>
+      <div class="kv-row"><span>低于安全垫宽限</span><span class="num">${p.cashMonths === 1 ? 0 : p.grace} 个月</span></div>
+      <div class="kv-row"><span>主动再平衡周期</span><span class="num">每 ${p.cadence} 个月（按月监控风险与付款）</span></div>
+      <div class="kv-row"><span>主理人风险偏好</span><span>C3 平衡${p.riskDrop > 0 ? ` · ${p.riskAge} 岁起降 ${p.riskDrop} 档` : ''}</span></div>
+      <div class="kv-row"><span>无抵押过桥授权</span><span class="num">${p.bridgeLimit} 万元 · 年利率 ${p.bridgeRate}%</span></div>
+      <div class="kv-row"><span>投资组合方式</span><span>公募基金（五档模拟组合）+ 留现对照</span></div>
+    </section>
+  `;
+}
+
+function drawWealthCurve() {
+  const wrap = document.getElementById('wealthSvgWrap');
+  if (!wrap) return;
+  const W = 300, H = 148, L = 34, R = 10, T = 16, B = 24;
+  const n = YEARS.length;
+  const baseArr = YEARS.map((y, i) => {
+    const base = 412 + (y - 2026) * 11.5 - Math.pow(Math.max(0, i - 4), 1.6) * 6.2;
+    const dip = state.run.diff !== null && state.run.diff < 0 ? state.run.diff * (i < 6 ? 1.4 : 0.4) : 0;
+    return Math.max(260, +(base + dip).toFixed(1));
+  });
+  const giftArr = YEARS.map((y, i) => {
+    if (y < 2042) return null;
+    const g = giftCalc(state.run.scales.GIFT);
+    const yrsAfter = (y - 2042);
+    return +(g.total * Math.pow(1 + state.run.params.legacyGrowth / 100, yrsAfter)).toFixed(1);
+  });
+  const allVals = s4.withLegacy ? [...baseArr, ...giftArr.filter(v => v !== null)] : baseArr;
+  const minV = Math.floor(Math.min(...baseArr) / 50) * 50 - 20;
+  const maxV = Math.ceil(Math.max(...allVals) / 50) * 50 + 20;
+  const X = i => L + i / (n - 1) * (W - L - R);
+  const Y = v => T + (maxV - v) / (maxV - minV) * (H - T - B);
+  const pts = baseArr.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const area = `M${X(0)},${Y(minV)} L` + baseArr.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L') + ` L${X(n-1)},${Y(minV)} Z`;
+  const selX = X(s4.wealthIdx), selY = Y(baseArr[s4.wealthIdx]);
+  const ticksY = [minV + 20, Math.round((minV + maxV) / 2 / 10) * 10, maxV - 20];
+  const markers = [
+    { idx: 1, label:'教育启动', col:'#6553D6', total: wan(goalTotalWan('EDUCATION', state.run.scales.EDUCATION)) },
+    { idx: 2, label:'购车启动', col:'#B86143', total: wan(goalTotalWan('CAR', state.run.scales.CAR)) }
+  ];
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="家庭净资产曲线">
+    <defs><linearGradient id="wGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EB9A59" stop-opacity=".26"/><stop offset="1" stop-color="#EB9A59" stop-opacity=".02"/></linearGradient></defs>
+    ${ticksY.map(v => `<line x1="${L}" y1="${Y(v)}" x2="${W-R}" y2="${Y(v)}" stroke="#F0F0EF" stroke-width="1"/><text x="${L-5}" y="${Y(v)+3}" text-anchor="end" font-size="8.5" fill="#909399">${Math.round(v)}</text>`).join('')}
+    <path d="${area}" fill="url(#wGrad)"/>
+    <polyline points="${pts}" fill="none" stroke="#D98240" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${s4.withLegacy ? `<polyline points="${giftArr.map((v, i) => v === null ? '' : `${X(i).toFixed(1)},${Y(v + baseArr[i] * 0.55).toFixed(1)}`).filter(Boolean).join(' ')}" fill="none" stroke="#6F7794" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${X(6)}" cy="${Y(giftArr[6] + baseArr[6] * 0.55)}" r="3.5" fill="#6F7794"/>` : ''}
+    ${markers.map(m => `<circle cx="${X(m.idx)}" cy="${Y(baseArr[m.idx])}" r="3.5" fill="${m.col}" stroke="#fff" stroke-width="1.5"/>`).join('')}
+    <line x1="${selX}" y1="${T}" x2="${selX}" y2="${H-B}" stroke="#B86931" stroke-dasharray="2 2" stroke-width="1"/>
+    <circle cx="${selX}" cy="${selY}" r="4.5" fill="#D98240" stroke="#fff" stroke-width="2"/>
+    <rect x="${Math.min(W-96, Math.max(L, selX-38))}" y="2" width="92" height="18" rx="6" fill="#fff5ec"/>
+    <text x="${Math.min(W-96, Math.max(L, selX-38))+46}" y="14" text-anchor="middle" font-size="9.5" font-weight="600" fill="#9c5626">${YEARS[s4.wealthIdx]} · ${wan(baseArr[s4.wealthIdx])}</text>
+    ${YEARS.filter((_, i) => i % 3 === 0 || i === n - 1).map(y => `<text x="${X(YEARS.indexOf(y))}" y="${H-7}" text-anchor="middle" font-size="8.5" fill="#909399">${y}</text>`).join('')}
+  </svg>
+  <div class="tiny" style="margin-top:2px">关键起点：2027 教育规划 ${wan(goalTotalWan('EDUCATION', state.run.scales.EDUCATION))} · 2028 购车 ${wan(goalTotalWan('CAR', state.run.scales.CAR))}</div>`;
+}
+
+function p4ActionSectionHTML(r) {
+  const tasks = [
+    { id:'t1', title:'教育专项备款与定投核对', amt:'1.0 万/月', why:'保持学费缴费月前的流动性，避免临近用款被迫赎回波动资产。', color:'#6553D6' },
+    { id:'t2', title:'3 个月动态安全垫留存', amt:wan(cushionWan(r.params)), why:'月末按未来 3 个月常规支出滚动计算，只保留必要现金。', color:'#B86931' },
+    { id:'t3', title:'长期余量分批进入适配组合', amt:'按再平衡计划', why:'只在扣除安全垫、近期备款与到期安排后，配置符合期限与风险上限的资金。', color:'#2E6FB5' }
+  ];
+  if (s4.actionSec === 'tasks') {
+    return `<section class="card">
+      <div class="card-title"><span>近期行动</span><span class="tiny">勾选仅记录进度，不会发起交易</span></div>
+      <div style="margin-top:6px">${tasks.map(t => `<div class="task-row ${s4.actionChecks[t.id] ? 'is-done' : ''}">
+        <label><input type="checkbox" data-p4-check="${t.id}" ${s4.actionChecks[t.id] ? 'checked' : ''}><strong style="font-weight:600">${t.title}</strong><b class="num">${t.amt}</b></label><p>${t.why}</p></div>`).join('')}</div>
+    </section>`;
+  }
+  if (s4.actionSec === 'cash') {
+    return `<section class="card">
+      <div class="card-title"><span>资金留存</span><span class="tiny">按报告估值日</span></div>
+      <div class="kv-row"><span>家庭净资产</span><b class="num" style="font-size:15px">412.6 万元</b></div>
+      <div class="kv-row"><span>安全垫目标</span><span class="num">${wan(cushionWan(r.params))}（未来 ${r.params.cashMonths} 个月常规支出）</span></div>
+      <div class="kv-row"><span>近期大额备款</span><span>单独预留，不计入安全垫基数</span></div>
+      <div class="kv-row"><span>期末净资产（当前覆盖口径）</span><span class="num">1,786.4 万元</span></div>
+    </section>
+    <section class="card"><p class="tiny" style="margin:0">家庭净资产 = 全部资产减全部负债，与规划用途无关；净资产变动由净收支和资产净转移解释。</p></section>`;
+  }
+  if (s4.actionSec === 'alloc') {
+    return `<section class="card">
+      <div class="card-title"><span>可选配置建议</span><span class="goal-tag" style="color:var(--primary-dark);background:#FFF3E8">可选参考</span></div>
+      <p class="muted" style="margin:6px 0 0">在满足付款、安全垫与风险上限前提下，未分配余量优先参考以下期限分层（不强行把现金曲线压到安全垫）：</p>
+      <div class="alloc-bar"><span style="width:28%;background:#9BB8D3"></span><span style="width:24%;background:#4A90D9"></span><span style="width:30%;background:#6553D6"></span><span style="width:18%;background:#A27EE0"></span></div>
+      <div class="alloc-leg">
+        <span><i style="background:#9BB8D3"></i>R1 留现/货币 · 28%</span><span><i style="background:#4A90D9"></i>R2 短债组合 · 24%</span>
+        <span><i style="background:#6553D6"></i>R3 低波组合 · 30%</span><span><i style="background:#A27EE0"></i>R4 稳健组合 · 18%</span>
+      </div>
+      <p class="tiny" style="margin-top:10px">主理人 C3 上限与资金期限上限取严：1 年内用款最高 R1，随用款临近自动降档；自住房不列入调仓建议。</p>
+    </section>
+    <section class="card" style="background:#fff8f1;box-shadow:none">
+      <strong style="font-size:12px;color:#915323">建议边界说明</strong>
+      <p class="muted" style="margin:5px 0 0;color:var(--t2)">未采纳的建议不产生基准账交易或收益。实际操作前请核对赎回门槛、到账时间、费用与税务；模拟收益不构成保本或收益承诺。</p>
+    </section>`;
+  }
+  if (s4.actionSec === 'future') {
+    const list = [
+      ['2027-03 · 年度家庭旅行', wan(goalTotalWan('TRAVEL', r.scales.TRAVEL) / 2)],
+      ['2027-09 · 教育学年支出', wan(goalTotalWan('EDUCATION', r.scales.EDUCATION) * 0.18)],
+      ['2028-05 · 购车及关联税费', wan(goalTotalWan('CAR', r.scales.CAR))],
+      ['2029-04 · 大件分期添置', wan(goalTotalWan('APP', r.scales.APP) * 0.5)],
+      ['2030-09 · 教育阶段学费', wan(goalTotalWan('EDUCATION', r.scales.EDUCATION) * 0.2)]
+    ];
+    return `<section class="card"><div class="card-title"><span>未来付款节点</span><span class="tiny">按时间先后</span></div>
+      ${list.map(x => `<div class="kv-row"><span>${x[0]}</span><b class="num">${x[1]}</b></div>`).join('')}
+      <p class="tiny" style="margin-top:8px">金额为当前假设口径下的规划付款节点；持续持有成本与正常月供在月账中另行计入。</p></section>`;
+  }
+  return `<section class="card">
+    <div class="card-title"><span>风险与复核</span></div>
+    <div class="kv-row"><span>下次定期复核</span><span class="num">2026-12-25（按季度）</span></div>
+    <div class="kv-row"><span>主动组合优化周期</span><span class="num">每 ${r.params.cadence} 个月</span></div>
+    <div class="kv-row"><span>风险边界判断</span><span>受主理人 C3 风险偏好约束（期限取严）</span></div>
+    <p class="muted" style="margin:8px 0 0">若收入中断、付款提前或市场波动导致安全垫不足，请提前复核。市场波动不会自动改写规划目标，日终行情仅刷新对既有规划的评估。</p>
+  </section>`;
+}
+
+document.getElementById('p4LayerSw').addEventListener('click', e => {
+  const b = e.target.closest('[data-p4-layer]');
+  if (!b) return;
+  s4.layer = b.dataset.p4Layer;
+  renderP4();
+});
+document.getElementById('p4RepNav').addEventListener('click', e => {
+  const b = e.target.closest('[data-p4-sec]');
+  if (!b) return;
+  if (s4.layer === 'goals') s4.sec = b.dataset.p4Sec; else s4.actionSec = b.dataset.p4Sec;
+  renderP4();
+});
+document.getElementById('p4Body').addEventListener('click', e => {
+  if (e.target.closest('[data-p4-reopen]')) { s4.collapsed = false; renderP4(); return; }
+  if (e.target.closest('[data-p4-legacy]')) { s4.withLegacy = !s4.withLegacy; renderP4(); return; }
+  const sc = e.target.closest('[data-p4-scene]');
+  if (sc) { s4.sceneId = sc.dataset.p4Scene; renderP4(); return; }
+});
+document.getElementById('p4Body').addEventListener('input', e => {
+  if (e.target.id === 'wYearRng') {
+    s4.wealthIdx = +e.target.value;
+    e.target.style.cssText = rangeFill(s4.wealthIdx, 0, YEARS.length - 1);
+    document.getElementById('wYearVal').textContent = YEARS[s4.wealthIdx] + ' 年';
+    drawWealthCurve();
+  }
+});
+document.getElementById('p4Body').addEventListener('change', e => {
+  const c = e.target.closest('[data-p4-check]');
+  if (c) {
+    s4.actionChecks[c.dataset.p4Check] = c.checked;
+    const row = c.closest('.task-row');
+    if (row) row.classList.toggle('is-done', c.checked);
+  }
+});
+document.getElementById('p4Dock').addEventListener('click', e => {
+  const sv = e.target.closest('[data-p4-save]');
+  if (sv) { s4.modal = sv.dataset.p4Save; renderP4(); return; }
+  if (e.target.closest('[data-p4-share]')) { s4.shareOpen = true; s4.sharePart = 'goals'; renderP4(); }
+});
+document.getElementById('p4ResetBtn').addEventListener('click', () => {
+  s4.saveState = 'draft'; s4.modal = null; s4.collapsed = false; s4.layer = 'goals'; s4.sec = 'cover';
+  renderP4();
+});
+document.getElementById('p4OvlRoot').addEventListener('click', e => {
+  const bg = e.target.closest('[data-p4-mbg]');
+  if ((bg && e.target === bg) || e.target.closest('[data-p4-mclose]')) {
+    if (e.target.closest('[data-p4-mclose]') && !e.target.closest('button')) return;
+    s4.modal = null; renderP4(); return;
+  }
+  const conf = e.target.closest('[data-p4-mconfirm]');
+  if (conf) {
+    const kind = conf.dataset.p4Mconfirm;
+    if (kind === 'only') {
+      s4.saveState = 'savedOnly';
+      state.lastTrial = null;
+      s4.modal = { ok:'报告保存成功', text:'原规划已停止追踪，本次规划未开启追踪。' };
+      renderP4(); renderP6();
+    } else {
+      s4.saveState = 'tracking';
+      state.trackedRun = clone(state.run);
+      state.lastTrial = null;
+      s4.modal = { ok:'报告保存成功', text:'本次规划已开启追踪。', goTrack:true };
+      renderP4(); renderP6();
+    }
+    return;
+  }
+  if (e.target.closest('[data-p4-ok]')) { s4.modal = null; renderP4(); return; }
+  if (e.target.closest('[data-p4-goto-track]')) { s4.modal = null; renderP4(); if (viewMode === 'solo') switchSoloTo(6); else pulsePhone(6); return; }
+  const sp = e.target.closest('[data-p4-share-part]');
+  if (sp) { s4.sharePart = sp.dataset.p4SharePart; renderP4Overlays(); return; }
+  if (e.target.closest('[data-p4-share-close]')) { s4.shareOpen = false; renderP4Overlays(); return; }
+  if (e.target.closest('[data-p4-share-confirm]')) { toast('已生成分享图片（演示）：未写入本地相册'); s4.shareOpen = false; renderP4Overlays(); return; }
+});
+function renderP4Overlays() {
+  const root = document.getElementById('p4OvlRoot');
+  let h = '';
+  if (s4.modal) {
+    let title = '', text = '', btns = '', confirmKind = s4.modal;
+    if (s4.modal === 'only') {
+      title = '是否覆盖本月报告？';
+      text = '保存后将覆盖本月正在追踪的报告，并停止追踪原规划。本次规划不会开启追踪。';
+      btns = `<button type="button" class="btn btn-s" data-p4-mclose>取消</button><button type="button" class="btn btn-p" data-p4-mconfirm="only">确认保存</button>`;
+    } else if (s4.modal === 'track') {
+      title = '是否开启新规划的追踪？';
+      text = '本月已有的报告将被覆盖。保存后将停止追踪原规划，改为追踪新规划。';
+      btns = `<button type="button" class="btn btn-s" data-p4-mclose>取消</button><button type="button" class="btn btn-p" data-p4-mconfirm="track">保存并开启追踪</button>`;
+    } else if (s4.modal.ok) {
+      title = s4.modal.ok; text = s4.modal.text;
+      btns = s4.modal.goTrack ? `<button type="button" class="btn btn-s" data-p4-ok>留在报告</button><button type="button" class="btn btn-p" data-p4-goto-track>查看规划追踪</button>` : `<button type="button" class="btn btn-p btn-full" data-p4-ok>知道了</button>`;
+    }
+    h += `<div class="ovl ovl-center" data-p4-mbg><div class="dlg"><h3>${title}</h3><p>${text}</p><div class="dlg-btns">${btns}</div></div></div>`;
+  }
+  if (s4.shareOpen) {
+    const r = state.run;
+    h += `<div class="ovl" style="background:#F2F3F5" data-p4-share-ovl>
+      <div class="ph-in" style="border-radius:0;background:#F2F3F5">
+        <div class="sbar"><span>9:41</span><span>5G ▰</span></div>
+        <header class="abar" style="grid-template-columns:48px 1fr 48px"><button class="aback" data-p4-share-close aria-label="返回">←</button><h2 style="font-size:16px">分享报告</h2><div></div></header>
+        <div class="p3-sw">
+          <button type="button" data-p4-share-part="goals" aria-pressed="${s4.sharePart==='goals'}">仅目标达成</button>
+          <button type="button" data-p4-share-part="full" aria-pressed="${s4.sharePart==='full'}">完整报告</button>
+        </div>
+        <div class="pbody" style="padding-top:6px">
+          <p class="tiny" style="text-align:center;margin:0">${s4.sharePart === 'goals' ? '共 1 张长图 · 含目标达成五部分' : '共 2 张长图 · 追加行动方案'}</p>
+          <div class="share-page">
+            <div class="share-brand"><strong style="color:#9c5626">多闻 · 智算报告</strong><span>2026年09月 · 测算日 2026-08-31</span></div>
+            <div class="center-cov" style="padding-top:2px">规划覆盖率 <strong>${pct(r.cov)}</strong></div>
+            <p class="tiny" style="text-align:center;margin:6px 0 8px">${esc(covSummaryText(r))}</p>
+            <div class="alloc-bar" style="height:7px"><span style="width:28%;background:#9BB8D3"></span><span style="width:24%;background:#4A90D9"></span><span style="width:48%;background:#EB9A59"></span></div>
+            ${GOALS.slice(0,3).map(g => `<div class="kv-row" style="font-size:11px;padding:5px 0"><span>${g.name}</span><span class="num">${wan(goalTotalWan(g.id, r.scales[g.id]))}</span></div>`).join('')}
+            <p style="text-align:center;font-size:9px;color:#B4B3B1;margin:10px 0 0">在多闻 APP 中查看最新规划进展 · 第 1 / ${s4.sharePart==='goals'?1:2} 张</p>
+          </div>
+          ${s4.sharePart === 'full' ? `<div class="share-page"><div class="share-brand"><strong style="color:#9c5626">多闻 · 行动方案</strong><span>第 2 / 2 张</span></div><div class="kv-row"><span>近期行动</span><span>3 项重点安排</span></div><div class="kv-row"><span>资金留存</span><span class="num">安全垫约 ${wan(cushionWan(r.params))}</span></div><p style="text-align:center;font-size:9px;color:#B4B3B1;margin:8px 0 0">在多闻 APP 中查看最新规划进展</p></div>` : ''}
+        </div>
+        <footer class="dock" style="flex-direction:column;align-items:stretch;gap:7px">
+          <p class="tiny" style="margin:0;text-align:center">报告包含家庭财务信息，请留意分享对象。</p>
+          <button type="button" class="btn btn-p btn-full" data-p4-share-confirm>确认分享</button>
+        </footer>
+      </div>
+    </div>`;
+  }
+  root.innerHTML = h;
+}
+// 修复 P4 弹窗挂载位置：挂载到 p4OvlRoot，但 click 代理兼容
+renderP4();
+
+/* ==================== 5. 资产负债与规划用途 ==================== */
+const S5_ITEMS = [
+  { id:'cash', group:'financial', name:'活期存款及货币基金', category:'金融资产 · 高流动性', valueWan:28.6, purpose:'GENERAL', locked:false, choices:[['GENERAL','通用规划'],['HOUSING','买房或换房'],['CAR','买车或换车'],['NONE','不用于规划']], liquid:true },
+  { id:'fund', group:'financial', name:'公募基金持仓', category:'金融资产 · 混合型基金', valueWan:42.0, purpose:'GENERAL', locked:false, choices:[['GENERAL','通用规划'],['HOUSING','买房或换房'],['NONE','不用于规划']], liquid:true },
+  { id:'ins', group:'financial', name:'增额终身寿险现金价值', category:'金融资产 · 储蓄型保险', valueWan:35.0, purpose:'GENERAL', locked:false, choices:[['GENERAL','通用规划'],['NONE','不用于规划']], liquid:true, note:'按合同减保与现金价值规则核验' },
+  { id:'pension', group:'financial', name:'个人养老金账户', category:'专项账户', valueWan:16.8, purpose:'RETIRE', locked:true, lockReason:'专项账户强制绑定养老，普通资产不能在用途选择窗手动绑定养老。', choices:[] },
+  { id:'pf', group:'financial', name:'住房公积金账户', category:'专项账户', valueWan:22.4, purpose:'PF_LOCK', locked:true, lockReason:'公积金按购房规则参与：绑定购房且账户只读，不重复作为自由现金。', choices:[] },
+  { id:'selfhome', group:'physical', name:'家庭自住房', category:'实物资产 · 住宅', valueWan:380.0, purpose:'NONE', locked:false, choices:[['NONE','不用于规划'],['HOUSING','置换专用（买房或换房）']], note:'唯一自住房默认不用于规划' },
+  { id:'invhome', group:'physical', name:'投资公寓（非自住）', category:'实物资产 · 公寓', valueWan:165.0, purpose:'GENERAL', locked:false, choices:[['GENERAL','通用规划'],['NONE','不用于规划']], note:'实物整笔处置，变现须核对关联贷款与月份' },
+  { id:'gifthome', group:'physical', name:'指定传承房产', category:'实物资产 · 传承绑定', valueWan:210.0, purpose:'GIFT', locked:true, lockReason:'已指定传承和赠与的资产须保留至交付，不得提前变现或重复调度。', choices:[] },
+  { id:'gold', group:'other', name:'实物金条', category:'其他资产 · 实物黄金', valueWan:18.5, purpose:'NONE', locked:false, choices:[['GENERAL','通用规划（按规格变现）'],['NONE','不用于规划']] },
+  { id:'carasset', group:'other', name:'家用自用车估值', category:'其他资产 · 车辆', valueWan:14.2, purpose:'NONE', locked:false, choices:[['NONE','不用于规划'],['CAR','置换专用（买车或换车）']] },
+  { id:'mortgage', group:'secured', name:'自住房商业贷款', category:'负债 · 有抵押', valueWan:126.0, sub:'月供 6,800 元', purpose:'DEBT_H', locked:true, lockReason:'住房贷款对应买房或换房；所有余额与正常还款始终参与测算，即使抵押物不用于规划也不得排除。', choices:[] },
+  { id:'carloan', group:'secured', name:'车贷余额', category:'负债 · 有抵押', valueWan:18.4, sub:'月供 3,200 元', purpose:'DEBT_C', locked:true, lockReason:'车贷对应买车或换车；用途不随抵押资产选择而改变。', choices:[] },
+  { id:'credit', group:'unsecured', name:'消费信用贷', category:'负债 · 无抵押', valueWan:8.0, sub:'月供 2,450 元', purpose:'DEBT_G', locked:true, lockReason:'既有无抵押负债归于通用目标；本金与利息按合同逐月计入现金流。', choices:[] }
+];
+const PURPOSE_TXT = { GENERAL:'通用规划', HOUSING:'买房或换房', CAR:'买车或换车', GIFT:'传承和赠与', RETIRE:'养老专用', PF_LOCK:'公积金·购房规则', NONE:'不用于规划', DEBT_H:'住房贷款', DEBT_C:'车贷', DEBT_G:'通用负债' };
+const s5 = {
+  l1:'asset', l2:'financial', modal:false, selId:null,
+  draftUse: Object.fromEntries(S5_ITEMS.map(i => [i.id, i.purpose])),
+  savedUse: Object.fromEntries(S5_ITEMS.map(i => [i.id, i.purpose])),
+  closed:false
+};
+const s5BaselineLiquid = S5_ITEMS.filter(i => i.liquid).reduce((s, i) => s + i.valueWan, 0);
+function s5CalcAssetDelta(useMap) {
+  const cur = S5_ITEMS.filter(i => i.liquid).reduce((s, i) => s + (useMap[i.id] === 'GENERAL' ? i.valueWan : 0), 0);
+  return +(cur - s5BaselineLiquid).toFixed(3);
+}
+function s5IsDirty() { return S5_ITEMS.some(i => s5.draftUse[i.id] !== s5.savedUse[i.id]); }
+
+function renderP5() {
+  const body = document.getElementById('p5Body');
+  if (s5.closed) {
+    body.innerHTML = `<div class="empty-reopen">
+      <strong style="font-size:14px;color:var(--t1)">已返回调整规划目标</strong>
+      <p class="muted" style="margin:8px 0 14px">用途草稿未改变已测算结果，修改须经“保存并重新测算”生效。</p>
+      <button type="button" class="btn btn-p btn-full" data-p5-reopen>重新进入用途子页</button>
+    </div>`;
+    renderP5Overlays();
+    return;
+  }
+  const l2List = s5.l1 === 'asset'
+    ? [['financial','金融资产'],['physical','实物资产'],['other','其他资产']]
+    : [['secured','有抵押'],['unsecured','无抵押']];
+  if (!l2List.some(([k]) => k === s5.l2)) s5.l2 = l2List[0][0];
+  const rows = S5_ITEMS.filter(i => i.group === s5.l2);
+  const dirty = s5IsDirty();
+
+  body.innerHTML = `
+    ${dirty ? `<div class="dirty-bar">有未保存的用途修改 · 点左上角 ‹ 或「完成」将统一确认是否保存并重新测算</div>` : ''}
+    <div class="seg-tabs">
+      <button type="button" class="${s5.l1==='asset'?'is-on':''}" data-p5-l1="asset">资产</button>
+      <button type="button" class="${s5.l1==='debt'?'is-on':''}" data-p5-l1="debt">负债</button>
+    </div>
+    <div class="under-tabs">${l2List.map(([k, label]) => `<button type="button" class="${s5.l2===k?'is-on':''}" data-p5-l2="${k}">${label}</button>`).join('')}</div>
+    ${rows.map(it => {
+      const p = s5.draftUse[it.id];
+      const changed = p !== s5.savedUse[it.id];
+      const label = PURPOSE_TXT[p] || (p.startsWith('HOUSING') ? '买房或换房' : p);
+      const isUnmappedLabel = ['置换专用（买房或换房）','置换专用（买车或换车）','通用规划（按规格变现）'].find(x => false);
+      const shownLabel = label.startsWith('置换') || label.includes('（') ? label : label;
+      const displayLabel = ({HOUSING:'买房或换房', CAR:'买车或换车', GENERAL:'通用规划'})[p] || label;
+      return `<div class="asset-card" style="${changed ? 'border:1px solid #F3D8C2' : ''}">
+        <div class="asset-top"><div><strong>${esc(it.name)}</strong><div class="tiny" style="margin-top:2px">${esc(it.category)}${it.note ? ' · ' + esc(it.note) : ''}</div></div><div style="text-align:right"><div class="asset-val num">${wan(it.valueWan)}</div>${it.sub ? `<div class="tiny">${it.sub}</div>` : ''}</div></div>
+        <div class="asset-bot">
+          <span class="tiny">${changed ? '<b style="color:var(--primary-dark)">本次草稿已改</b>' : '规划用途'}</span>
+          <button type="button" class="pill-use ${it.locked ? 'is-lock' : ''}" data-p5-purpose="${it.id}">
+            <span>${esc(displayLabel)}</span>${it.locked ? '<span style="font-size:11px">🔒</span>' : '<span style="font-size:12px">›</span>'}
+          </button>
+        </div>
+      </div>`;
+    }).join('')}
+    <section class="card" style="margin-top:10px;background:#FAFAFA;box-shadow:none;border:1px solid var(--border)">
+      <p class="tiny" style="margin:0;color:var(--t3)">· 普通金融资产默认用于通用目标；普通资产不能手动绑定养老。<br>· 场景已指定用于置换或传承的资产锁定且不重复调度。<br>· 所有既有负债的余额、月供与利息始终逐月计入测算。</p>
+    </section>
+  `;
+  renderP5Overlays();
+}
+
+function renderP5Overlays() {
+  const root = document.getElementById('p5OvlRoot');
+  let h = '';
+  if (s5.selId) {
+    const it = S5_ITEMS.find(x => x.id === s5.selId);
+    h += `<div class="ovl" data-p5-sbg><div class="sheet" style="max-height:78%">
+      <div class="sheet-handle"></div>
+      <div class="sheet-hd"><h3>规划用途</h3><button type="button" class="sheet-x" data-p5-sclose aria-label="关闭">×</button></div>
+      <div class="sheet-bd">
+        <p class="muted" style="margin-top:0">${esc(it.name)} · ${wan(it.valueWan)}</p>
+        ${it.choices.map(([k, label]) => `<label style="display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid ${s5.draftUse[it.id]===k?'#ecc8ac':'#E7E6E4'};background:${s5.draftUse[it.id]===k?'#FFF5EC':'#fff'};border-radius:12px;margin-bottom:8px;cursor:pointer">
+          <input type="radio" name="p5Purpose" value="${k}" ${s5.draftUse[it.id]===k?'checked':''} style="accent-color:#EB9A59;margin-top:3px">
+          <span style="font-size:13px;color:var(--t1);font-weight:600">${esc(label)}<small style="display:block;font-weight:400;font-size:11px;color:var(--t3);margin-top:3px">${k==='GENERAL'?'参与家庭通用资金调配，是否变现由方案比较决定':k==='NONE'?'保留估值，但不作为规划资金来源':'专款专用，仅计入对应目标的资金安排'}</small></span>
+        </label>`).join('')}
+      </div>
+      <div class="sheet-ft"><button type="button" class="btn btn-p btn-full" data-p5-sapply>确定</button></div>
+    </div></div>`;
+  }
+  if (s5.modal) {
+    h += `<div class="ovl ovl-center" data-p5-mbg><div class="dlg">
+      <h3>资产负债用途有修改</h3>
+      <p>保存后将按当前方案预算和新用途一次重新测算，并同步更新测算建议；放弃修改只撤回本次用途调整。</p>
+      <div class="dlg-btns"><button type="button" class="btn btn-s" data-p5-mact="discard">放弃修改</button><button type="button" class="btn btn-p" data-p5-mact="apply">保存并重新测算</button></div>
+      <div class="dlg-stack"><button type="button" data-p5-mact="stay">继续编辑</button></div>
+    </div></div>`;
+  }
+  root.innerHTML = h;
+}
+function s5TryExit() {
+  if (s5IsDirty()) { s5.modal = true; renderP5(); }
+  else { s5.closed = true; renderP5(); }
+}
+document.getElementById('p5BackBtn').addEventListener('click', s5TryExit);
+document.getElementById('p5DoneBtn').addEventListener('click', s5TryExit);
+document.getElementById('p5Body').addEventListener('click', e => {
+  if (e.target.closest('[data-p5-reopen]')) { s5.closed = false; renderP5(); return; }
+  const l1 = e.target.closest('[data-p5-l1]');
+  if (l1) { s5.l1 = l1.dataset.p5L1; s5.l2 = s5.l1 === 'asset' ? 'financial' : 'secured'; renderP5(); return; }
+  const l2 = e.target.closest('[data-p5-l2]');
+  if (l2) { s5.l2 = l2.dataset.p5L2; renderP5(); return; }
+  const p = e.target.closest('[data-p5-purpose]');
+  if (p) {
+    const it = S5_ITEMS.find(x => x.id === p.dataset.p5Purpose);
+    if (it.locked) { toast(it.lockReason); return; }
+    s5.selId = it.id; renderP5Overlays();
+  }
+});
+document.getElementById('p5OvlRoot').addEventListener('click', e => {
+  if (e.target.closest('[data-p5-sclose]') || (e.target.hasAttribute('data-p5-sbg'))) { s5.selId = null; renderP5Overlays(); return; }
+  if (e.target.closest('[data-p5-sapply]')) {
+    if (s5.selId) {
+      const checked = document.querySelector('input[name="p5Purpose"]:checked');
+      if (checked) s5.draftUse[s5.selId] = checked.value;
+    }
+    s5.selId = null; renderP5(); return;
+  }
+  const act = e.target.closest('[data-p5-mact]');
+  if (act) {
+    const a = act.dataset.p5Mact;
+    if (a === 'stay') { s5.modal = false; renderP5(); }
+    else if (a === 'discard') {
+      s5.draftUse = { ...s5.savedUse };
+      s5.modal = false; s5.closed = true;
+      renderP5();
+      toast('已放弃本次用途修改');
+    } else if (a === 'apply') {
+      s5.savedUse = { ...s5.draftUse };
+      const delta = s5CalcAssetDelta(s5.savedUse);
+      s5.modal = false; s5.closed = false;
+      renderP5();
+      applyNewRun(state.run.scales, state.params, delta);
+      s1PresetSync(); renderP1();
+      if (viewMode === 'solo') switchSoloTo(1); else pulsePhone(1);
+      toast(`用途已保存并重新测算：通用资金可用量变化 ${wan(delta, true)}，当前覆盖率 ${pct(state.run.cov)}`);
+    }
+    return;
+  }
+  if (e.target.hasAttribute('data-p5-mbg')) { s5.modal = false; renderP5Overlays(); }
+});
+
+/* ==================== 6. 持续追踪与历史报告 ==================== */
+const TREND_MONTHS = ['04月', '05月', '06月', '07月', '08月', '09月'];
+const TREND_NET = [398.2, 401.5, 404.1, 402.8, 408.4, 412.6];
+const s6 = {
+  view:'home', netOn:false, selIdx:5,
+  checks:{}, subModal:null,
+  innerView:null, // 'report' | 'workbench'
+  reportLayer:'goals',
+  history:[
+    { id:'h9', month:'2026年09月', tag:'live', cov:95.0, dateLabel:'确认时规划覆盖率' },
+    { id:'h8', month:'2026年08月', tag:'saved', cov:94.5, dateLabel:'保存时规划覆盖率' },
+    { id:'h7', month:'2026年07月', tag:'ended', cov:91.2, dateLabel:'保存时规划覆盖率' }
+  ]
+};
+function trackedCovValue() { return state.trackedRun && state.trackedRun.cov !== null ? state.trackedRun.cov : 95.0; }
+
+function renderP6() {
+  const chrome = document.getElementById('p6Chrome');
+  const body = document.getElementById('p6Body');
+  const dock = document.getElementById('p6Dock');
+
+  if (s6.innerView === 'report') {
+    chrome.innerHTML = `<header class="abar" style="grid-template-columns:72px 1fr 72px"><button class="aback" data-p6-back style="font-size:13px;color:var(--primary-dark);font-weight:600">‹ 返回追踪</button><h2 style="font-size:16px">智算报告</h2><div class="aright"><span class="tiny" style="color:var(--t4)">只读</span></div></header>
+      <div class="p3-sw"><button type="button" data-p6-rlayer="goals" aria-pressed="${s6.reportLayer==='goals'}"><span class="p3-badge">1</span>目标达成</button><button type="button" data-p6-rlayer="actions" aria-pressed="${s6.reportLayer==='actions'}"><span class="p3-badge">2</span>行动方案</button></div>`;
+    const r = state.trackedRun || state.run;
+    body.innerHTML = s6.reportLayer === 'goals'
+      ? `<section class="card"><p class="quote-line">“确认之后，按既定节奏稳步向前。”</p><div class="center-cov">规划覆盖率 <strong>${pct(trackedCovValue())}</strong></div><p class="muted" style="text-align:center">${esc(covSummaryText(r))}</p></section>
+         <section class="card"><div class="card-title">各目标确认安排</div>${GOALS.map(g => `<div class="kv-row"><span>${g.name}</span><b class="num">${wan(goalTotalWan(g.id, r.scales[g.id]))}</b></div>`).join('')}</section>`
+      : `<section class="card"><div class="card-title">确认时的行动方案</div><p class="tiny" style="margin:5px 0 8px">勾选仅记录进度，不会发起交易</p><div class="kv-row"><span>安全垫留存目标</span><span class="num">${wan(cushionWan(r.params))}</span></div><div class="kv-row"><span>教育备款</span><span class="num">按月投入 1.0 万元</span></div><div class="kv-row"><span>下次季度复核</span><span class="num">2026-12-25</span></div></section>`;
+    dock.innerHTML = `<button type="button" class="btn btn-s" data-p6-share>分享报告</button><button type="button" class="dock-status" disabled>已开启追踪</button>`;
+    renderP6Overlays();
+    return;
+  }
+
+  chrome.innerHTML = `<header class="abar" style="grid-template-columns:1fr auto 1fr"><span></span><h2 style="font-size:16px">规划追踪</h2><div class="aright"><span class="tiny" style="color:#9c5626;background:#FFF3E8;padding:2px 6px;border-radius:6px">追踪中</span></div></header>
+    <div style="padding:8px 12px 0;background:#fff"><div class="seg-tabs" style="margin-bottom:8px"><button type="button" class="${s6.view==='home'?'is-on':''}" data-p6-view="home">追踪首页</button><button type="button" class="${s6.view==='history'?'is-on':''}" data-p6-view="history">历史报告</button></div></div>`;
+
+  if (s6.view === 'history') {
+    body.innerHTML = s6.history.map(h => {
+      const badge = h.tag === 'live' ? `<span class="arch-badge">追踪中</span>` : h.tag === 'saved' ? `<span class="arch-badge grey">已保存，未追踪</span>` : '';
+      return `<section class="card" style="margin-bottom:10px">
+        <div class="track-top"><strong>${h.month}</strong>${badge}</div>
+        <div class="kv-row" style="margin-top:6px"><span>${h.dateLabel}</span><b class="num" style="font-size:14px">${pct(h.cov)}</b></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          ${h.tag === 'live' ? `<button type="button" class="tiny" data-p6-nodel title="生效报告不可删除" style="color:var(--t4)">生效报告不可删除 ?</button>` : `<button type="button" style="font-size:11.5px;color:var(--danger);font-weight:600" data-p6-del="${h.id}">删除报告</button>`}
+          <button type="button" class="cmp-link" data-p6-open-arch="${h.id}">查看报告 ›</button>
+        </div>
+      </section>`;
+    }).join('') + `<p class="tiny" style="margin-top:4px">每户每自然月只保留最后一次主动保存的报告，跨月新增，空月不补；仅生效报告参与追踪。</p>`;
+    dock.innerHTML = `<button type="button" class="btn btn-p btn-full" data-p6-goto-current>回到当前追踪</button>`;
+    renderP6Overlays();
+    return;
+  }
+
+  // 追踪首页
+  const covNow = trackedCovValue();
+  const series = TREND_MONTHS.map((m, i) => i === 5 ? covNow : [95.4, 95.8, 94.9, 95.3, 94.6][i]);
+  body.innerHTML = `
+    <section class="card">
+      <div class="track-top"><strong>规划覆盖率</strong><button type="button" data-p6-help>09月25日 更新 <span style="border:1px solid #D8D9DC;border-radius:50%;width:15px;height:15px;display:inline-grid;place-items:center;font-size:10px">?</span></button></div>
+      <div class="track-big">
+        <strong class="track-rate">${pct(covNow)}</strong>
+        <button type="button" class="sw-wrap" role="switch" aria-checked="${s6.netOn}" data-p6-net><span>家庭净资产</span><span class="sw"></span></button>
+      </div>
+      <div id="trendWrap">${trendSvg(series)}</div>
+      <div class="tiny" style="margin-top:5px" id="trendHint">按住或点击图中对应区域读取数值 · 左轴覆盖率（%）</div>
+      <details style="margin-top:8px;padding-top:8px;border-top:1px solid #F2F1EF">
+        <summary style="font-size:12px;color:var(--t3);cursor:pointer">覆盖率记录 <span style="float:right;color:var(--t4)">近 6 个月 ›</span></summary>
+        ${series.map((v, i) => `<div class="kv-row" style="padding:5px 0;font-size:11.5px"><span>09-${String(10 + i * 4).padStart(2, '0')}</span><b class="num">${pct(v)}</b></div>`).reverse().join('')}
+      </details>
+    </section>
+
+    ${state.lastTrial ? `<button type="button" class="entry-row" data-p6-open-draft style="padding:10px 13px"><span>上次试算 · ${pct(state.lastTrial.cov)}<small>未开启追踪的试算结果，点击查看</small></span><span class="entry-arrow">›</span></button>` : ''}
+
+    <section class="card">
+      <div class="card-title"><span>近期行动</span><button type="button" class="cmp-link" data-p6-open-report="actions" style="background:none;padding:2px 0">行动方案 ›</button></div>
+      <p class="tiny" style="margin:5px 0 6px">截至 09月25日 · 勾选仅记录进度，不会发起交易</p>
+      ${[
+        ['a1','核对本月教育定投与备款','1.0 万','按确认时的教育预算与缴费月份执行'],
+        ['a2','月末核对安全垫余额',wan(cushionWan(state.trackedRun ? state.trackedRun.params : state.params)),'不足部分优先用当月结余与到期款补足'],
+        ['a3','检查持仓期限与风险档','C3 内','用款临近的组合按规则降档，不必等复核月']
+      ].map(t => `<div class="task-row ${s6.checks[t[0]] ? 'is-done' : ''}"><label><input type="checkbox" data-p6-check="${t[0]}" ${s6.checks[t[0]] ? 'checked' : ''}><strong style="font-weight:600">${t[1]}</strong><b class="num">${t[2]}</b></label><p>${t[3]}</p></div>`).join('')}
+    </section>
+  `;
+  dock.innerHTML = `<button type="button" class="btn btn-s" data-p6-replan>重新智算</button><button type="button" class="btn btn-p" data-p6-open-report="goals">查看报告</button>`;
+  renderP6Overlays();
+}
+
+function trendSvg(series) {
+  const W = 306, H = 128, L = 30, R = s6.netOn ? 34 : 12, T = 12, B = 22;
+  const minY = Math.floor(Math.min(...series) - 1), maxY = Math.ceil(Math.max(...series) + 1);
+  const X = i => L + i / (series.length - 1) * (W - L - R);
+  const Y = v => T + (maxY - v) / (maxY - minY) * (H - T - B);
+  const pts = series.map((v, i) => `${X(i)},${Y(v)}`).join(' ');
+  const selX = X(s6.selIdx);
+  const selY = Y(series[s6.selIdx]);
+  return `<svg viewBox="0 0 ${W} ${H}" data-p6-plot style="width:100%;height:auto;display:block;touch-action:none;cursor:pointer" role="img" aria-label="近六个月覆盖率趋势">
+    <defs><linearGradient id="trG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EB9A59" stop-opacity=".22"/><stop offset="1" stop-color="#EB9A59" stop-opacity=".02"/></linearGradient></defs>
+    ${[minY, maxY].map(v => `<text x="${L-5}" y="${Y(v)+3}" text-anchor="end" font-size="8" fill="#909399">${v}%</text>`).join('')}
+    ${s6.netOn ? TREND_NET.map((n, i) => {
+      const bh = (n - 385) / 35 * (H - T - B) * 0.78 + 8;
+      return `<rect x="${X(i)-10}" y="${H-B-bh}" width="20" height="${bh}" rx="3" fill="#A7C8EC" opacity=".5"/><text x="${W-R+6}" y="${H-B-bh}" font-size="7.5" fill="#6B94BD">${i%2===0 || i===5 ? Math.round(n)+'万' : ''}</text>`;
+    }).join('') : ''}
+    <polygon points="${X(0)},${H-B} ${pts} ${X(series.length-1)},${H-B}" fill="url(#trG)"/>
+    <polyline points="${pts}" fill="none" stroke="#D98240" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${series.map((v, i) => `<circle cx="${X(i)}" cy="${Y(v)}" r="${i===s6.selIdx?4:2.6}" fill="${i===s6.selIdx?'#D98240':'#fff'}" stroke="#D98240" stroke-width="1.6"/>`).join('')}
+    <line x1="${selX}" y1="${T}" x2="${selX}" y2="${H-B}" stroke="#B86931" stroke-dasharray="2 2" stroke-width="1"/>
+    <rect x="${Math.min(W-124, Math.max(L-6, selX-52))}" y="0" width="124" height="18" rx="7" fill="#FFF3E8"/>
+    <text x="${Math.min(W-124, Math.max(L-6, selX-52))+62}" y="12" text-anchor="middle" font-size="9" font-weight="600" fill="#9c5626">${TREND_MONTHS[s6.selIdx]} ${pct(series[s6.selIdx])}${s6.netOn ? ` · 净资产 ${TREND_NET[s6.selIdx].toFixed(1)}万` : ''}</text>
+    ${TREND_MONTHS.map((m, i) => `<text x="${X(i)}" y="${H-6}" text-anchor="middle" font-size="8.5" fill="${i===s6.selIdx?'#9c5626':'#909399'}" font-weight="${i===s6.selIdx?'700':'400'}">${m}</text>`).join('')}
+  </svg>`;
+}
+
+function renderP6Overlays() {
+  const root = document.getElementById('p6OvlRoot');
+  let h = '';
+  if (s6.subModal === 'replan') {
+    h += `<div class="ovl ovl-center" data-p6-mbg><div class="dlg"><h3>重新智算？</h3><p>调整前后的覆盖率可能无法直接比较；重算本身不会改变当前正在追踪的规划。</p>
+      <div class="dlg-btns"><button type="button" class="btn btn-s" data-p6-mclose>继续追踪</button><button type="button" class="btn btn-p" data-p6-mact="workbench">确认重算</button></div></div></div>`;
+  } else if (s6.subModal === 'help') {
+    h += `<div class="ovl ovl-center" data-p6-mbg><div class="dlg" style="text-align:left"><h3 style="text-align:left">更新日期与行情刷新</h3><p style="text-align:left">日终价格和最新已披露净值仅刷新对已确认目标的评估，不重新选档来掩盖缺口。保存并开启追踪时会核对估值日期与家庭资料时效；资料过期需先重新智算。</p><div class="dlg-btns"><button type="button" class="btn btn-p" data-p6-mclose>知道了</button></div></div></div>`;
+  } else if (s6.subModal === 'del') {
+    h += `<div class="ovl ovl-center" data-p6-mbg><div class="dlg"><h3>删除这份历史报告？</h3><p>删除后将无法恢复，不影响当前正在实施的规划和行动进度。</p>
+      <div class="dlg-btns"><button type="button" class="btn btn-s" data-p6-mclose>取消</button><button type="button" class="btn btn-danger" data-p6-mact="confirmDel">确认删除</button></div></div></div>`;
+  } else if (s6.subModal === 'workbench') {
+    h += `<div class="ovl" style="background:var(--bg-page)" data-p6-wb>
+      <div class="ph-in" style="border-radius:0">
+        <header class="abar" style="grid-template-columns:44px 1fr 44px"><button class="aback" data-p6-mclose aria-label="关闭">‹</button><h2 style="font-size:16px">场景工作台核对</h2><div></div></header>
+        <div class="pbody">
+          <p class="muted" style="margin:2px 0 10px">重新智算前请先核对场景与目标金额；取消或退出时，原规划继续生效。</p>
+          ${GOALS.map(g => `<div class="goal-card" style="--gc:${g.color}"><div class="goal-name">${g.name}<span class="goal-tag" style="color:${g.color}">已保存</span></div><div class="muted" style="margin-top:4px">目标基准 ${wan(g.base)} · 时间与人员约束保留</div></div>`).join('')}
+          <div class="card-title" style="margin:12px 0 8px"><span>选择本次智算路径</span></div>
+          ${[['路径 1 · 原版测算','按原有优先级逻辑生成方案'],['路径 2 · 收支模拟','手动假设收支变化后的对照'],['路径 3 · 规划覆盖率','共同覆盖比例口径'],['路径 4 · 智算优化版（当前）','共同实现 x + 资产/配置/过桥统筹']].map((e, i) => `<button type="button" class="entry-row" data-p6-pick-path="${i}" style="${i===3?'border:1.5px solid #EB9A59;background:#FFF9F4':''}"><span>${e[0]}<small>${e[1]}</small></span><span class="entry-arrow">›</span></button>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  } else if (s6.subModal === 'archiveInfo') {
+    const it = s6.archiveItem;
+    h += `<div class="ovl" style="background:var(--bg-page)" data-p6-wb>
+      <div class="ph-in" style="border-radius:0">
+        <header class="abar" style="grid-template-columns:44px 1fr 44px"><button class="aback" data-p6-mclose aria-label="返回">‹</button><h2 style="font-size:16px">智算报告</h2><div></div></header>
+        <div class="pbody">
+          <p class="tiny" style="text-align:center;margin:0 0 8px">${it.month} · ${it.tag === 'live' ? '追踪中报告' : it.tag === 'saved' ? '已保存，未开启追踪' : '历史归档（只读）'} · 分享冻结原文</p>
+          <section class="card"><div class="center-cov">规划覆盖率 <strong>${pct(it.cov)}</strong></div><p class="muted" style="text-align:center">该报告为保存/确认时的历史测算结果，行情与后续重算不改写归档原文。</p></section>
+        </div>
+        <footer class="dock">
+          ${it.tag === 'ended' ? `<button type="button" class="btn btn-s" data-p6-del="${it.id}" data-p6-from-arch="1">删除报告</button>` : `<button type="button" class="dock-status" disabled>${it.tag==='live'?'已开启追踪':'已保存未开启追踪'}</button>`}
+          <button type="button" class="btn btn-p" data-p6-share>分享报告</button>
+        </footer>
+      </div>
+    </div>`;
+  }
+  root.innerHTML = h;
+}
+
+document.getElementById('p6Body').addEventListener('click', e => {
+  const v = e.target.closest('[data-p6-view]');
+  if (v) { s6.view = v.dataset.p6View; renderP6(); return; }
+  if (e.target.closest('[data-p6-net]')) { s6.netOn = !s6.netOn; renderP6(); return; }
+  if (e.target.closest('[data-p6-help]')) { s6.subModal = 'help'; renderP6Overlays(); return; }
+  if (e.target.closest('[data-p6-nodel]')) { toast('生效报告禁止删除；可在报告未开启追踪或已结束后删除'); return; }
+  if (e.target.closest('[data-p6-open-draft]')) { pulsePhone(1); toast('正在查看上次试算结果（未自动开启追踪）'); return; }
+  const d = e.target.closest('[data-p6-del]');
+  if (d) { s6.delTarget = d.dataset.p6Del; s6.subModal = 'del'; renderP6Overlays(); return; }
+  const ar = e.target.closest('[data-p6-open-arch]');
+  if (ar) {
+    s6.archiveItem = s6.history.find(h => h.id === ar.dataset.p6OpenArch);
+    s6.subModal = 'archiveInfo'; renderP6Overlays(); return;
+  }
+  const svg = e.target.closest('[data-p6-plot]');
+  if (svg) { p6PickTrend(e, svg); return; }
+});
+document.getElementById('p6Body').addEventListener('pointerdown', e => {
+  const svg = e.target.closest('[data-p6-plot]');
+  if (svg) p6PickTrend(e, svg);
+});
+document.getElementById('p6Body').addEventListener('change', e => {
+  const c = e.target.closest('[data-p6-check]');
+  if (c) {
+    s6.checks[c.dataset.p6Check] = c.checked;
+    const row = c.closest('.task-row');
+    if (row) row.classList.toggle('is-done', c.checked);
+  }
+});
+function p6PickTrend(e, svg) {
+  const rect = svg.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width * 306;
+  const L = 30, R = s6.netOn ? 34 : 12;
+  const ratio = (x - L) / (306 - L - R);
+  s6.selIdx = Math.max(0, Math.min(5, Math.round(ratio * 5)));
+  renderP6();
+}
+document.getElementById('p6Chrome').addEventListener('click', e => {
+  const v = e.target.closest('[data-p6-view]');
+  if (v) { s6.view = v.dataset.p6View; renderP6(); return; }
+  if (e.target.closest('[data-p6-back]')) { s6.innerView = null; renderP6(); }
+});
+document.getElementById('p6Dock').addEventListener('click', e => {
+  if (e.target.closest('[data-p6-replan]')) { s6.subModal = 'replan'; renderP6Overlays(); return; }
+  if (e.target.closest('[data-p6-goto-current]')) { s6.view = 'home'; renderP6(); return; }
+});
+document.getElementById('phone-6').addEventListener('click', e => {
+  if (e.target.closest('#p6Dock [data-p6-replan], #p6Dock [data-p6-goto-current]')) return;
+  if (e.target.closest('[data-p6-rlayer]')) {
+    s6.reportLayer = e.target.closest('[data-p6-rlayer]').dataset.p6Rlayer;
+    renderP6(); return;
+  }
+  if (e.target.closest('[data-p6-share]')) {
+    openInPhoneShare(6);
+    return;
+  }
+  const openR = e.target.closest('[data-p6-open-report]');
+  if (openR && e.target.closest('#p6Dock')) {
+    s6.innerView = 'report'; s6.reportLayer = openR.dataset.p6OpenReport || 'goals'; renderP6(); return;
+  }
+  if (e.target.closest('[data-p6-del]') && e.target.closest('#p6OvlRoot')) {
+    const d = e.target.closest('[data-p6-del]');
+    s6.delTarget = d.dataset.p6Del; s6.subModal = 'del'; renderP6Overlays(); return;
+  }
+  if ((e.target.classList.contains('ovl') && e.target.hasAttribute('data-p6-mbg')) || e.target.closest('button[data-p6-mclose]')) {
+    s6.subModal = null; renderP6(); return;
+  }
+  const act = e.target.closest('[data-p6-mact]');
+  if (act) {
+    const a = act.dataset.p6Mact;
+    if (a === 'workbench') { s6.subModal = 'workbench'; renderP6Overlays(); }
+    else if (a === 'confirmDel') {
+      const targetId = s6.delTarget || (s6.archiveItem && s6.archiveItem.id);
+      s6.history = s6.history.filter(h => h.id !== targetId);
+      s6.subModal = null; s6.archiveItem = null; s6.view = 'history';
+      renderP6();
+      toast('历史报告已删除（不影响当前追踪）');
+    }
+    return;
+  }
+  const pk = e.target.closest('[data-p6-pick-path]');
+  if (pk) {
+    s6.subModal = null;
+    renderP6();
+    if (viewMode === 'solo') { switchSoloTo(+pk.dataset.p6PickPath === 3 ? 2 : 1); toast(+pk.dataset.p6PickPath === 3 ? '已进入智算优化版调整核对' : '已返回规划覆盖率'); return; }
+    if (+pk.dataset.p6PickPath === 3) {
+      pulsePhone(2);
+      toast('已进入智算优化版调整核对；原规划在确认新版前继续追踪');
+    } else {
+      toast('演示聚焦当前新版路径 4；原规划继续生效');
+      pulsePhone(1);
+    }
+  }
+});
+
+function openInPhoneShare(phoneNum) {
+  const host = document.getElementById('phone-' + phoneNum).querySelector('.ph-in');
+  host.querySelectorAll('.js-share-local').forEach(x => x.remove());
+  const r = state.trackedRun || state.run;
+  host.insertAdjacentHTML('beforeend', `<div class="ovl js-share-local" style="background:#F2F3F5">
+    <div class="ph-in" style="border-radius:0">
+      <header class="abar" style="grid-template-columns:44px 1fr 44px"><button class="aback" data-local-share-close style="font-size:20px">‹</button><h2 style="font-size:16px">分享报告</h2><div></div></header>
+      <div class="p3-sw"><button type="button" aria-pressed="true">仅目标达成</button><button type="button" aria-pressed="false">完整报告</button></div>
+      <div class="pbody"><div class="share-page" style="margin-top:8px">
+        <div class="share-brand"><strong style="color:#9c5626">多闻 · 智算报告</strong><span>历史冻结 · 估值日内容</span></div>
+        <div class="center-cov">规划覆盖率 <strong>${pct(r.cov)}</strong></div>
+        <p class="tiny" style="text-align:center">仅发送预览确认后的图片，无本地保存或文本复制入口</p>
+      </div></div>
+      <footer class="dock" style="flex-direction:column;align-items:stretch;gap:6px"><p class="tiny" style="margin:0;text-align:center">报告包含家庭财务信息，请留意分享对象。</p><button type="button" class="btn btn-p btn-full" data-local-share-ok>确认分享</button></footer>
+    </div></div>`);
+}
+
+/* ==================== 跨屏跳转与全局事件 ==================== */
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-goto]');
+  if (go) {
+    const n = +go.dataset.goto;
+    const from = soloPhone;
+    if (viewMode === 'solo') {
+      if (from === 4) { s4.modal = null; renderP4(); }
+      if (n === 3) { p3ReturnTo = from === 3 ? 1 : from; switchSoloTo(3); }
+      else if (n === 5) { p5ReturnTo = from === 5 ? 4 : from; switchSoloTo(5); }
+      else switchSoloTo(n);
+      return;
+    }
+    if (n === 3) p3OpenSheet();
+    s1.detailId = null; s1.impactOpen = false; s1.helpOpen = false; renderP1Overlays();
+    pulsePhone(n);
+    if (go.dataset.gotoMsg) toast(go.dataset.gotoMsg);
+    return;
+  }
+  if (e.target.closest('[data-jump-workbench]')) {
+    toast('家庭资料或场景已变化时需重新核对后再测算');
+    return;
+  }
+  const lsClose = e.target.closest('[data-local-share-close]');
+  if (lsClose) { lsClose.closest('.js-share-local').remove(); return; }
+  const lsOk = e.target.closest('[data-local-share-ok]');
+  if (lsOk) { lsOk.closest('.js-share-local').remove(); toast('已确认分享（演示），未写入本地相册'); return; }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  s1.detailId = null; s1.impactOpen = false; s1.helpOpen = false; renderP1Overlays();
+  s2.compareOpen = false; s2.helpId = null; s2.detailId = null; renderP2Overlays();
+  if (p3ui.sheetOpen || p3ui.modal) { p3ui.modal = null; p3Draft = clone(state.params); p3ui.sheetOpen = false; p3ui.showPFC = false; p3Render(); }
+  s4.modal = null; s4.shareOpen = false; renderP4Overlays();
+  s5.selId = null; s5.modal = false; renderP5Overlays();
+  s6.subModal = null; renderP6Overlays();
+  document.querySelectorAll('.js-share-local').forEach(x => x.remove());
+});
+
+
+/* ==================== 线上体验模式：单机流程 / 六屏总览 ==================== */
+let viewMode = 'solo';
+let soloPhone = 1;
+let p3ReturnTo = 1;
+let p5ReturnTo = 4;
+
+function switchSoloTo(n) {
+  soloPhone = n;
+  document.body.classList.remove('mode-board');
+  document.body.classList.add('mode-solo');
+  document.querySelectorAll('.phones-grid .unit').forEach((unit, idx) => {
+    unit.classList.toggle('is-active', idx + 1 === n);
+  });
+  document.querySelectorAll('[data-exp-mode]').forEach(b => b.classList.toggle('is-on', b.dataset.expMode === 'solo'));
+  document.querySelectorAll('[data-solo-step]').forEach(b => b.classList.toggle('is-on', +b.dataset.soloStep === n));
+  if (n === 3) {
+    if (!p3ui.sheetOpen) p3OpenSheet();
+  } else if (n === 5) {
+    s5.closed = false;
+    renderP5();
+  } else if (n === 4) {
+    renderP4();
+  }
+  window.scrollTo(0, 0);
+}
+
+function setBoardMode() {
+  viewMode = 'board';
+  document.body.classList.remove('mode-solo');
+  document.body.classList.add('mode-board');
+  document.querySelectorAll('.phones-grid .unit').forEach(unit => unit.classList.add('is-active'));
+  document.querySelectorAll('[data-exp-mode]').forEach(b => b.classList.toggle('is-on', b.dataset.expMode === 'board'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+document.getElementById('expBar').addEventListener('click', e => {
+  const m = e.target.closest('[data-exp-mode]');
+  if (m) {
+    if (m.dataset.expMode === 'board') setBoardMode();
+    else { viewMode = 'solo'; switchSoloTo(soloPhone); }
+    return;
+  }
+  const st = e.target.closest('[data-solo-step]');
+  if (st) {
+    const n = +st.dataset.soloStep;
+    viewMode = 'solo';
+    if (n === 3) p3ReturnTo = 1;
+    if (n === 5) p5ReturnTo = 4;
+    switchSoloTo(n);
+    return;
+  }
+  if (e.target.closest('#expResetBtn')) {
+    location.reload();
+  }
+});
+
+// 参数抽屉 / 用途子页关闭后，在单机流程下自动返回来源页面
+const _p3RenderFlow = p3Render;
+p3Render = function () {
+  _p3RenderFlow();
+  if (viewMode === 'solo' && soloPhone === 3 && !p3ui.sheetOpen && !p3ui.modal) {
+    switchSoloTo(p3ReturnTo);
+  }
+};
+const _renderP5Flow = renderP5;
+renderP5 = function () {
+  _renderP5Flow();
+  if (viewMode === 'solo' && soloPhone === 5 && s5.closed) {
+    s5.closed = false;
+    switchSoloTo(p5ReturnTo);
+  }
+};
+// Escape 在参数抽屉关闭时同样回到来源页
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && viewMode === 'solo' && soloPhone === 3 && !p3ui.sheetOpen) {
+    switchSoloTo(p3ReturnTo);
+  }
+});
+
+viewMode = 'solo';
+switchSoloTo(1);
+
+// 初次渲染
+s1PresetSync();
+renderP1();
+renderP2();
+renderP4();
+renderP5();
+renderP6();
+</script>
+</body>
+</html>
