@@ -157,8 +157,6 @@ input[type="range"].rng:disabled::-webkit-slider-thumb { border-color: #C6CBD1; 
 .adj-tools { display: flex; align-items: center; gap: 10px; font-size: 11px; }
 .adj-tools button { color: var(--primary-dark); font-size: 11px; font-weight: 600; }
 .adj-tools button:disabled { color: var(--t4); font-weight: 400; }
-.chk-inline { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--t2); cursor: pointer; }
-.chk-inline input { accent-color: #EB9A59; margin: 0; width: 14px; height: 14px; }
 .lock-ico { display: inline-grid; place-items: center; width: 16px; height: 16px; color: #909399; }
 .q-btn { flex: none; width: 22px; height: 22px; border: 1px solid #dfbd9e; border-radius: 50%; background: #fffaf6; color: #9c5626; font: 700 12px/1 Rubik, sans-serif; display: inline-grid; place-items: center; }
 .sld-row { display: flex; align-items: center; gap: 9px; margin-top: 8px; }
@@ -320,6 +318,126 @@ body.mode-solo .toast { max-width: 330px; }
   body.mode-solo .exp-bar .sw-btn { padding: 4px 10px; font-size: 11.5px; }
   body.mode-solo .exp-bar .demo-btn { margin-left: 4px; padding: 4px 9px; font-size: 11.5px; }
 }
+
+/* ==================== 移动 App 交互规范：统一按钮 / 勾选 / 滑杆 / 分段 / 弹窗 ==================== */
+button, [role="button"], [role="checkbox"], label, summary, input[type="range"] { touch-action: manipulation; }
+button, .entry-row, .link-line, .goal-card[role="button"], .task-row, .pick-row, summary { -webkit-user-select: none; user-select: none; }
+button:active:not(:disabled) { opacity: .62; }
+.btn:active:not(:disabled) { opacity: 1; filter: brightness(.94); transform: scale(.985); }
+.entry-row:active, .link-line:active, .task-row:active, .pick-row:active, .goal-card[role="button"]:active { background: #F7F7F8; }
+.goal-card[role="button"] { cursor: pointer; }
+
+/* 按钮与触控尺寸 */
+.btn { min-height: 48px; border-radius: 24px; font-size: 14px; }
+.aback { width: 44px; height: 44px; padding: 0; justify-content: flex-start; font-size: 26px; }
+.aright button { min-height: 44px; padding: 0 6px; font-size: 13px; }
+.q-btn { position: relative; width: 26px; height: 26px; font-size: 13px; }
+.q-btn::after, .sld-detail::after, .pager-arrow::after, .sheet-x::after { content: ''; position: absolute; inset: -9px; }
+.sld-detail { position: relative; width: 36px; height: 36px; }
+.pager-arrow { position: relative; width: 40px; height: 40px; }
+.sheet-x { position: relative; width: 40px; height: 40px; }
+.cmp-link { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 18px; font-size: 12px; }
+.mini-pills button { height: 34px; padding: 0 14px; font-size: 12.5px; }
+.chip-btn { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 14px; border-radius: 18px; background: #F2F2F3; color: var(--t2); font-size: 12.5px; font-weight: 600; }
+.chip-btn:disabled { opacity: .4; }
+.entry-row { min-height: 56px; padding: 12px 16px; border-radius: 14px; }
+.link-line { min-height: 46px; padding: 0 14px; border-radius: 12px; }
+.pill-use { min-height: 36px; padding: 0 14px; font-size: 12px; }
+.goal-name-btn { flex: 1; min-width: 0; min-height: 36px; display: flex; align-items: center; gap: 4px; text-align: left; font-size: 13px; font-weight: 600; color: var(--t1); }
+.goal-name-btn .chev { color: var(--t4); font-weight: 400; font-size: 15px; }
+
+/* 分段控件统一（iOS 风格） */
+.grade-pills, .seg-tabs { background: #E9EAEC; padding: 3px; border-radius: 11px; gap: 2px; }
+.grade-pills button, .seg-tabs button { min-height: 34px; border-radius: 9px; font-size: 12.5px; }
+.grade-pills button.is-on, .seg-tabs button.is-on { box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+.p3-sw { display: flex; gap: 2px; margin: 4px 12px 8px; padding: 3px; background: #E9EAEC; border-radius: 11px; }
+.p3-sw button { flex: 1; height: 36px; border-radius: 9px; background: transparent; border: 0; font-size: 13px; color: var(--t3); }
+.p3-sw button[aria-pressed="true"] { background: #fff; border: 0; color: var(--primary-dark); font-weight: 700; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+.cad-pills button { height: 40px; border-radius: 10px; font-size: 13px; }
+.cad-pills button.is-on { background: #FFF1E5; border: 1px solid #ecc8ac; }
+.under-tabs { display: flex; gap: 8px; overflow-x: auto; border: 0; margin-bottom: 10px; padding: 0 2px; }
+.under-tabs button { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; background: #F0F0F2; font-size: 12.5px; color: var(--t3); }
+.under-tabs button.is-on { background: #FFF1E5; color: var(--primary-dark); font-weight: 700; }
+.under-tabs button.is-on::after { display: none; }
+.rep-nav button { height: 42px; font-size: 11.5px; }
+.rep-nav button:active { background: #FAFAFB; }
+
+/* 勾选（iOS 圆形勾选） */
+.mcheck { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #C8CBD0; background: #fff; display: inline-grid; place-items: center; transition: background .15s, border-color .15s; }
+.mcheck::after { content: ''; width: 11px; height: 6px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px,-1px); opacity: 0; }
+[aria-checked="true"] > .mcheck { background: var(--primary); border-color: var(--primary); }
+[aria-checked="true"] > .mcheck::after { opacity: 1; }
+.check-row { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; font-size: 12.5px; color: var(--t1); font-weight: 500; }
+.s2-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #F2F1EF; }
+.task-row { display: flex; width: 100%; align-items: flex-start; gap: 12px; padding: 12px 4px; border-bottom: 1px solid #F3F2F0; text-align: left; }
+.task-row:last-child { border-bottom: 0; }
+.task-row .mcheck { margin-top: 1px; }
+.task-main { flex: 1; min-width: 0; display: block; }
+.task-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.task-head strong { font-size: 13px; font-weight: 600; color: var(--t1); line-height: 1.4; }
+.task-head b { font-size: 12.5px; color: var(--t2); white-space: nowrap; font-weight: 600; }
+.task-why { display: block; margin-top: 3px; font-size: 11px; color: var(--t3); line-height: 1.5; }
+.task-row.is-done .task-head strong { text-decoration: line-through; color: var(--t4); }
+.task-row.is-done .task-why { color: var(--t4); }
+
+/* 单选列表（iOS 选择列表） */
+.pick-list { padding: 0 0 6px; }
+.pick-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border-bottom: 1px solid #F2F1EF; text-align: left; }
+.pick-row:last-child { border-bottom: 0; }
+.pick-main { flex: 1; min-width: 0; }
+.pick-main strong { display: block; font-size: 14px; font-weight: 600; color: var(--t1); }
+.pick-main small { display: block; margin-top: 3px; font-size: 11.5px; color: var(--t3); line-height: 1.5; }
+.pick-tick { flex: none; width: 22px; height: 22px; display: grid; place-items: center; color: var(--primary-dark); font-size: 17px; font-weight: 700; }
+.pick-row[aria-checked="true"] .pick-main strong { color: var(--primary-dark); }
+
+/* 开关（iOS 尺寸） */
+.sw-wrap { min-height: 44px; }
+.sw { width: 46px; height: 28px; border-radius: 14px; padding: 3px; }
+.sw::before { width: 22px; height: 22px; }
+
+/* 滑杆：加大触控高度，轨道居中绘制 */
+input[type="range"].rng { height: 28px; margin: 2px 0; background-size: 100% 6px; background-repeat: no-repeat; background-position: center; }
+input[type="range"].rng::-webkit-slider-thumb { width: 24px; height: 24px; border-width: 2px; }
+input[type="range"].rng::-moz-range-thumb { width: 24px; height: 24px; }
+
+/* 刻度快捷选择（改为可点按的小胶囊） */
+.ticks { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: auto; margin-top: 4px; font-size: 11px; }
+.ticks button, .ticks span.tk { position: static; transform: none; min-width: 40px; height: 32px; padding: 0 10px; border-radius: 8px; background: #F4F4F5; font-size: 12px; color: var(--t3); display: inline-flex; align-items: center; justify-content: center; }
+.ticks button.is-on { background: #FFF1E5; color: var(--primary-dark); font-weight: 700; border: 1px solid #ecc8ac; }
+.ticks button:disabled { color: #C4C5C9; }
+.ticks span.tk { background: transparent; padding: 0; min-width: 0; }
+.ticks .tk.dis { color: #C4C5C9; }
+
+/* 折叠行 */
+details.disc { margin-top: 10px; border-top: 1px solid #F2F1EF; padding-top: 0; }
+details.disc > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 46px; font-size: 12.5px; color: var(--primary-dark); font-weight: 600; cursor: pointer; }
+details.disc > summary::-webkit-details-marker { display: none; }
+details.disc > summary .chev { font-size: 16px; color: var(--t4); transition: transform .18s; }
+details.disc[open] > summary .chev { transform: rotate(90deg); }
+
+/* 弹窗：iOS 风格 Alert */
+.dlg { width: 272px; max-width: calc(100% - 36px); border-radius: 16px; padding: 20px 18px 18px; background: rgba(250,250,250,.98); box-shadow: 0 18px 50px rgba(0,0,0,.22); overflow: hidden; }
+.dlg h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; color: var(--t1); }
+.dlg p { margin: 0 0 8px; font-size: 12.5px; color: var(--t3); line-height: 1.6; }
+.dlg p:last-of-type { margin-bottom: 0; }
+.dlg .wait-box { padding: 0; }
+.dlg-btns, .dlg-stack { display: flex; flex-direction: column; border-top: 1px solid rgba(20,21,24,.1); margin: 16px -18px -18px; }
+.dlg-btns { flex-direction: column-reverse; }
+.dlg-stack { margin-top: 0; }
+.dlg-btns .btn, .dlg-stack button { flex: none; width: 100%; min-height: 46px; border-radius: 0; background: transparent; font-size: 14px; padding: 0 12px; }
+.dlg-btns .btn + .btn, .dlg-stack button { border-top: 1px solid rgba(20,21,24,.1); }
+.dlg-btns .btn-p { color: var(--primary-dark); font-weight: 700; }
+.dlg-btns .btn-s { color: var(--t3); font-weight: 500; }
+.dlg-btns .btn-danger { color: var(--danger); font-weight: 700; }
+.dlg-stack button { color: var(--primary-dark); font-weight: 600; }
+.dlg-btns .btn:active, .dlg-stack button:active { background: rgba(0,0,0,.05); opacity: 1; }
+
+/* 其他可点按控件尺寸 */
+.setting button.s-lb { min-height: 44px; flex: 1; text-align: left; }
+.track-top button { min-height: 40px; padding: 0 2px; }
+
+/* 滚动体验 */
+.pbody, .sheet-bd { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 </style>
 </head>
 <body>
@@ -380,10 +498,11 @@ body.mode-solo .toast { max-width: 330px; }
           <button type="button" class="btn btn-p btn-full" id="p2RunBtn">按此假设重新测算</button>
         </footer>
         <div class="ovl ovl-center" id="p2WaitOvl" hidden>
-          <div class="dlg"><div class="wait-box"><div class="wait-ring"></div><p class="motto" id="p2Motto">财富的意义，在于让人生重要的事情如期发生。</p><p style="margin-bottom:12px">正在推演逐月付款、负债、安全垫与资产用途…</p><button type="button" class="btn btn-s btn-full" id="p2WaitCancel">取消</button></div></div>
+          <div class="dlg"><div class="wait-box"><div class="wait-ring"></div><p class="motto" id="p2Motto">财富的意义，在于让人生重要的事情如期发生。</p><p>正在推演逐月付款、负债、安全垫与资产用途…</p></div>
+            <div class="dlg-btns"><button type="button" class="btn btn-s" id="p2WaitCancel">取消</button></div></div>
         </div>
         <div class="ovl ovl-center" id="p2RunOvl" hidden>
-          <div class="dlg"><div class="wait-box"><div class="wait-ring"></div><p class="motto">正在按此假设重新测算</p><p style="margin-bottom:0">生成新的家庭逐月三表与覆盖结果，原报告保持可追溯</p></div></div>
+          <div class="dlg"><div class="wait-box"><div class="wait-ring"></div><p class="motto">正在按此假设重新测算</p><p>生成新的家庭逐月三表与覆盖结果，原报告保持可追溯</p></div></div>
         </div>
       </div></div>
       <p class="u-cap"><b>调整规划目标</b> · 建议浏览 · 锁与滑杆 · 重算</p>
@@ -561,14 +680,15 @@ function balanceChangeLabel(beforeDiff, afterDiff) {
   return `资金${movement} ${wan(Math.abs(delta))}`;
 }
 function rangeFill(val, min, max, minAllowed = min, disabled = false) {
-  if (disabled) return 'background:#E5E6E8';
+  const base = 'background-size:100% 6px;background-repeat:no-repeat;background-position:center;';
+  if (disabled) return base + 'background-image:linear-gradient(#E5E6E8,#E5E6E8)';
   const span = max - min || 1;
   const p0 = Math.max(0, (minAllowed - min) / span * 100);
   const pv = Math.max(p0, Math.min(100, (val - min) / span * 100));
   if (minAllowed > min) {
-    return `background:linear-gradient(to right,#E2E3E6 0%,#E2E3E6 ${p0}%,#EB9A59 ${p0}%,#EB9A59 ${pv}%,#FFFFFF ${pv}%,#FFFFFF 100%)`;
+    return base + `background-image:linear-gradient(to right,#E2E3E6 0%,#E2E3E6 ${p0}%,#EB9A59 ${p0}%,#EB9A59 ${pv}%,#FFFFFF ${pv}%,#FFFFFF 100%)`;
   }
-  return `background:linear-gradient(to right,#EB9A59 0%,#EB9A59 ${pv}%,#FFFFFF ${pv}%,#FFFFFF 100%)`;
+  return base + `background-image:linear-gradient(to right,#EB9A59 0%,#EB9A59 ${pv}%,#FFFFFF ${pv}%,#FFFFFF 100%)`;
 }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 
@@ -705,14 +825,14 @@ function renderP1() {
     const origWan = wan(g.base);
     const curWan = wan(goalTotalWan(g.id, s));
     const note = goalNoteForResult(r, g.id);
-    return `<article class="goal-card" style="--gc:${g.color}">
+    return `<article class="goal-card" role="button" tabindex="0" data-p1-detail="${g.id}" aria-label="查看${esc(g.name)}详情" style="--gc:${g.color}">
       <div class="goal-row">
         <div class="goal-main">
           <div class="goal-name"><span>${esc(g.name)}</span><span class="goal-tag">${s}%</span></div>
           <div class="bpair"><span>原预算<b>${origWan}</b></span><span>当前预算<b>${curWan}</b></span></div>
           ${note ? `<div class="gnote">${esc(note)}</div>` : ''}
         </div>
-        <button type="button" class="garrow" data-p1-detail="${g.id}" aria-label="查看${esc(g.name)}详情">›</button>
+        <span class="garrow" aria-hidden="true">›</span>
       </div>
     </article>`;
   }).join('');
@@ -1021,13 +1141,13 @@ function renderP2() {
       </div>
       <div class="card-title" style="margin:8px 0 2px;font-size:13.5px">
         <span>各场景预算<small id="s2ModMark" style="font-size:10px;color:var(--primary-dark);margin-left:5px;font-weight:600;display:${showMod ? 'inline' : 'none'}">当前方案已调整</small></span>
-        <div class="adj-tools">
-          <button type="button" id="s2RestoreBtn" data-s2-restore ${sameScales(s, s2InitialScales()) ? 'disabled' : ''}>恢复初始值</button>
-          <label class="chk-inline"><input type="checkbox" id="s2EditChk" data-s2-edit-chk ${s2.budgetEditing ? 'checked' : ''}>我想自己调整</label>
-        </div>
       </div>
       <div id="s2EstLine">
         ${estRun ? `<div class="tiny" style="margin-top:4px;color:var(--t3)">${sameAsRun ? `与上次测算一致：覆盖率 <b class="num" style="color:var(--primary-dark)">${pct(estRun.cov)}</b>　${diffText(estRun.diff)}` : `预计覆盖率 <b class="num" style="color:var(--primary-dark)">${pct(estRun.cov)}</b>　预计${diffText(estRun.diff)}`}</div>` : `<div class="pending-est">已微调预算：重新测算后查看覆盖率和资金差额</div>`}
+      </div>
+      <div class="s2-toolbar">
+        <button type="button" class="chip-btn" id="s2RestoreBtn" data-s2-restore ${sameScales(s, s2InitialScales()) ? 'disabled' : ''}>恢复初始值</button>
+        <button type="button" class="check-row" role="checkbox" aria-checked="${s2.budgetEditing ? 'true' : 'false'}" data-s2-edit-chk><span class="mcheck"></span><span>我想自己调整</span></button>
       </div>
     </section>
 
@@ -1067,7 +1187,7 @@ function s2GoalCardHTML(g, scale) {
   const lockSvg = `<span class="lock-ico" data-s2-lock="${g.id}" ${locked ? '' : 'hidden'} title="建议锁定状态；勾选「我想自己调整」后可拖动" aria-label="当前锁定"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="7" width="9" height="7" rx="1.5"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/></svg></span>`;
   return `<div class="goal-card" style="--gc:${g.color};padding:11px 11px 10px" data-s2-card="${g.id}">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-      <strong style="font-size:12.8px;color:var(--t1)">${esc(g.name)}</strong>
+      <button type="button" class="goal-name-btn" data-s2-detail="${g.id}">${esc(g.name)}<span class="chev">›</span></button>
       <div style="display:flex;align-items:center;gap:6px">
         ${lockSvg}
         <output class="num" data-s2-out="${g.id}" style="font:700 16px Rubik,sans-serif;color:var(--primary-dark)">${scale}%</output>
@@ -1270,6 +1390,11 @@ document.getElementById('p2Body').addEventListener('click', e => {
     return;
   }
   if (e.target.closest('[data-s2-compare]')) { if (s2Order().length > 1) { s2.compareOpen = true; renderP2Overlays(); } return; }
+  if (e.target.closest('[data-s2-edit-chk]')) {
+    s2.budgetEditing = !s2.budgetEditing;
+    renderP2();
+    return;
+  }
   const h = e.target.closest('[data-s2-help]');
   if (h) { s2.helpId = h.dataset.s2Help; renderP2Overlays(); return; }
   const d = e.target.closest('[data-s2-detail]');
@@ -1280,21 +1405,6 @@ document.getElementById('p2Body').addEventListener('input', e => {
   if (!sl) return;
   s2.draft[sl.dataset.s2Slider] = +sl.value;
   s2LiveUpdate(sl.dataset.s2Slider);
-});
-document.getElementById('p2Body').addEventListener('change', e => {
-  if (e.target.closest('[data-s2-edit-chk]')) {
-    s2.budgetEditing = e.target.checked;
-    GOALS.forEach(g => {
-      const sl = document.querySelector(`[data-s2-slider="${g.id}"]`);
-      if (sl) { const b = s2SliderBounds(g.id); sl.disabled = !s2.budgetEditing; sl.value = s2.draft[g.id]; sl.style.cssText = rangeFill(s2.draft[g.id], b.min, b.max, b.minA, !s2.budgetEditing); }
-      const lk = document.querySelector(`[data-s2-lock="${g.id}"]`);
-      if (lk) lk.hidden = s2.budgetEditing;
-    });
-    if (!s2.suggest) {
-      const fb = document.getElementById('s2Feedback');
-      if (fb) fb.textContent = s2.budgetEditing ? '已开启自己调整：拖动滑杆只改变本次假设，重新测算后生效。' : '各场景的原预算为 100%。';
-    }
-  }
 });
 document.getElementById('phone-2').addEventListener('click', e => {
   if (e.target.closest('button[data-p2-ovl-close]') || (e.target.classList.contains('ovl') && e.target.hasAttribute('data-p2-ovl-close'))) {
@@ -1390,7 +1500,7 @@ function p3Render() {
   const p = p3Draft;
   const graceLocked = p.cashMonths === 1;
   const shownGrace = graceLocked ? 0 : p.grace;
-  const graceTicks = [0,1,2,3].map(m => `<button type="button" class="tk ${shownGrace===m?'is-on':''}" style="left:${m/12*100}%" data-p3-grace-tk="${m}" ${graceLocked?'disabled':''}>${m}</button>`).join('');
+  const graceTicks = [0,1,2,3].map(m => `<button type="button" class="tk ${shownGrace===m?'is-on':''}" data-p3-grace-tk="${m}" ${graceLocked?'disabled':''}>${m}</button>`).join('');
   const riskAgeOff = !p.useDefaultRisk || p.riskDrop === 0;
   const riskDis = p.useDefaultRisk;
 
@@ -1417,7 +1527,7 @@ function p3Render() {
           <div class="setting" id="p3GraceWrap">
             <label class="s-lb" for="p3Grace">允许连续低于安全垫的月数 <output id="p3GraceOut">${shownGrace} 个月</output></label>
             <input type="range" class="rng" id="p3Grace" min="0" max="12" step="1" value="${shownGrace}" ${graceLocked ? 'disabled' : ''} style="${rangeFill(shownGrace,0,12,0,graceLocked)}">
-            <div class="ticks">${graceTicks}<span class="tk dis" style="left:auto;right:0;transform:none">12 个月</span></div>
+            <div class="ticks">${graceTicks}<span class="tk dis" style="margin-left:auto">12 个月</span></div>
             <small class="s-hint" id="p3GraceHint"></small>
           </div>
 
@@ -1439,7 +1549,7 @@ function p3Render() {
           <div class="setting">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
               <button type="button" class="s-lb" data-p3-collapse aria-expanded="${p3ui.collapseRisk ? 'false':'true'}">到达一定年龄后降低风险 <span style="color:var(--t4);margin-left:4px;font-weight:400">${p3ui.collapseRisk?'›':'⌄'}</span></button>
-              <label class="chk-inline" style="font-size:11px"><input type="checkbox" data-p3-defrisk ${p.useDefaultRisk ? 'checked' : ''}>使用默认值</label>
+              <button type="button" class="check-row" role="checkbox" aria-checked="${p.useDefaultRisk ? 'true' : 'false'}" data-p3-defrisk><span class="mcheck"></span><span>使用默认值</span></button>
             </div>
             <div id="p3RiskBody" ${p3ui.collapseRisk ? 'hidden' : ''}>
               <label class="s-lb" for="p3Age" style="margin-top:8px;font-size:11.5px;font-weight:400;color:var(--t3)">开始年龄 <output id="p3AgeOut" style="font-size:12px">${p.riskAge} 岁</output></label>
@@ -1454,7 +1564,7 @@ function p3Render() {
           <div class="setting">
             <label class="s-lb" for="p3Bridge">无抵押贷款过桥额度 <output id="p3BridgeOut">${p.bridgeLimit} 万元</output></label>
             <input type="range" class="rng" id="p3Bridge" min="0" max="100" step="5" value="${p.bridgeLimit}" style="${rangeFill(p.bridgeLimit,0,100,0,false).replace('#FFFFFF 100%)', '#FFFFFF 50%,#E2E3E6 50%,#E2E3E6 100%)')}">
-            <div class="ticks"><span class="tk" style="left:0;transform:none">0</span><span class="tk" style="left:50%;color:var(--t3)">50 万元</span><span class="tk dis" style="left:auto;right:0;transform:none">100 万元</span></div>
+            <div class="ticks"><span class="tk">0</span><span class="tk" style="color:var(--t3)">50 万元</span><span class="tk dis">100 万元</span></div>
             <small class="s-hint" id="p3BridgeHint"></small>
           </div>
 
@@ -1553,7 +1663,7 @@ function p3SyncLive() {
   const br = document.getElementById('p3Bridge');
   br.value = p.bridgeLimit;
   const pvB = p.bridgeLimit;
-  br.style.cssText = `background:linear-gradient(to right,#EB9A59 0%,#EB9A59 ${Math.min(50,pvB)}%,#FFFFFF ${Math.min(50,pvB)}%,#FFFFFF 50%,#E2E3E6 50%,#E2E3E6 100%)`;
+  br.style.cssText = `background-size:100% 6px;background-repeat:no-repeat;background-position:center;background-image:linear-gradient(to right,#EB9A59 0%,#EB9A59 ${Math.min(50,pvB)}%,#FFFFFF ${Math.min(50,pvB)}%,#FFFFFF 50%,#E2E3E6 50%,#E2E3E6 100%)`;
   document.getElementById('p3BridgeOut').textContent = pvB + ' 万元';
   document.getElementById('p3BridgeHint').textContent = pvB === 0
     ? '0 万元表示不使用新增过桥借款。额度不是银行授信承诺。'
@@ -1591,6 +1701,14 @@ document.getElementById('p3OvlRoot').addEventListener('click', e => {
   if (gt && !gt.disabled) { p3Draft.grace = +gt.dataset.p3GraceTk; p3SyncLive(); return; }
   const cd = e.target.closest('[data-p3-cad]');
   if (cd) { p3Draft.cadence = +cd.dataset.p3Cad; p3SyncLive(); return; }
+  const dr = e.target.closest('[data-p3-defrisk]');
+  if (dr) {
+    p3Draft.useDefaultRisk = !p3Draft.useDefaultRisk;
+    if (p3Draft.useDefaultRisk) { p3Draft.riskAge = 60; p3Draft.riskDrop = 1; }
+    dr.setAttribute('aria-checked', p3Draft.useDefaultRisk ? 'true' : 'false');
+    p3SyncLive();
+    return;
+  }
   if (e.target.closest('[data-p3-pfc]')) { p3ui.showPFC = true; p3Render(); return; }
   if (e.target.closest('[data-p3-pfc-close]') || (e.target.closest('[data-p3-pfc-bg]') && e.target.hasAttribute('data-p3-pfc-bg'))) { p3ui.showPFC = false; p3Render(); return; }
   const act = e.target.closest('[data-p3-mact]');
@@ -1637,13 +1755,6 @@ document.getElementById('p3OvlRoot').addEventListener('input', e => {
   else if (id === 'p3Growth') p3Draft.legacyGrowth = +e.target.value;
   else return;
   p3SyncLive();
-});
-document.getElementById('p3OvlRoot').addEventListener('change', e => {
-  if (e.target.closest('[data-p3-defrisk]')) {
-    p3Draft.useDefaultRisk = e.target.checked;
-    if (p3Draft.useDefaultRisk) { p3Draft.riskAge = 60; p3Draft.riskDrop = 1; }
-    p3SyncLive();
-  }
 });
 p3Render();
 
@@ -1708,8 +1819,8 @@ function p4GoalSectionHTML(r) {
         <div class="center-cov">规划覆盖率 <strong>${pct(r.cov)}</strong></div>
         ${r.cashFree ? '<p class="tiny" style="text-align:center;margin:4px 0 0">本次无需通用资金 · 指定资源覆盖</p>' : ''}
         <p class="muted" style="text-align:center;margin:6px 0 0">${esc(covSummaryText(r))}</p>
-        <details style="margin-top:10px;border-top:1px solid #F2F1EF;padding-top:8px">
-          <summary style="font-size:12px;color:var(--primary-dark);font-weight:600;cursor:pointer">关键节点（4 个） ›</summary>
+        <details class="disc">
+          <summary><span>关键节点（4 个）</span><span class="chev">›</span></summary>
           ${nodes.map(n => `<div class="kv-row" style="margin-top:4px"><span><b style="display:block;text-align:left">${n[1]}</b><small style="color:var(--t4);font-size:10.5px">${n[0]}</small></span><span>${n[2]}</span></div>`).join('')}
         </details>
       </section>
@@ -1846,8 +1957,8 @@ function p4ActionSectionHTML(r) {
   if (s4.actionSec === 'tasks') {
     return `<section class="card">
       <div class="card-title"><span>近期行动</span><span class="tiny">勾选仅记录进度，不会发起交易</span></div>
-      <div style="margin-top:6px">${tasks.map(t => `<div class="task-row ${s4.actionChecks[t.id] ? 'is-done' : ''}">
-        <label><input type="checkbox" data-p4-check="${t.id}" ${s4.actionChecks[t.id] ? 'checked' : ''}><strong style="font-weight:600">${t.title}</strong><b class="num">${t.amt}</b></label><p>${t.why}</p></div>`).join('')}</div>
+      <div style="margin-top:6px">${tasks.map(t => `<button type="button" class="task-row ${s4.actionChecks[t.id] ? 'is-done' : ''}" role="checkbox" aria-checked="${!!s4.actionChecks[t.id]}" data-p4-check="${t.id}">
+        <span class="mcheck"></span><span class="task-main"><span class="task-head"><strong>${t.title}</strong><b class="num">${t.amt}</b></span><span class="task-why">${t.why}</span></span></button>`).join('')}</div>
     </section>`;
   }
   if (s4.actionSec === 'cash') {
@@ -1914,6 +2025,14 @@ document.getElementById('p4Body').addEventListener('click', e => {
   if (e.target.closest('[data-p4-legacy]')) { s4.withLegacy = !s4.withLegacy; renderP4(); return; }
   const sc = e.target.closest('[data-p4-scene]');
   if (sc) { s4.sceneId = sc.dataset.p4Scene; renderP4(); return; }
+  const ck = e.target.closest('[data-p4-check]');
+  if (ck) {
+    const id = ck.dataset.p4Check;
+    s4.actionChecks[id] = !s4.actionChecks[id];
+    ck.classList.toggle('is-done', !!s4.actionChecks[id]);
+    ck.setAttribute('aria-checked', s4.actionChecks[id] ? 'true' : 'false');
+    return;
+  }
 });
 document.getElementById('p4Body').addEventListener('input', e => {
   if (e.target.id === 'wYearRng') {
@@ -1923,14 +2042,6 @@ document.getElementById('p4Body').addEventListener('input', e => {
     const yr = document.getElementById('wYearRead');
     if (yr) yr.textContent = YEARS[s4.wealthIdx] + ' 年末';
     drawWealthCurve();
-  }
-});
-document.getElementById('p4Body').addEventListener('change', e => {
-  const c = e.target.closest('[data-p4-check]');
-  if (c) {
-    s4.actionChecks[c.dataset.p4Check] = c.checked;
-    const row = c.closest('.task-row');
-    if (row) row.classList.toggle('is-done', c.checked);
   }
 });
 document.getElementById('p4Dock').addEventListener('click', e => {
@@ -2147,14 +2258,15 @@ function renderP5Overlays() {
     h += `<div class="ovl" data-p5-sbg><div class="sheet" style="max-height:78%">
       <div class="sheet-handle"></div>
       <div class="sheet-hd"><h3>规划用途</h3><button type="button" class="sheet-x" data-p5-sclose aria-label="关闭">×</button></div>
-      <div class="sheet-bd">
-        <p class="muted" style="margin-top:0">${esc(it.name)} · ${wan(it.valueWan)}</p>
-        ${it.choices.map(([k, label]) => `<label style="display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid ${s5.draftUse[it.id]===k?'#ecc8ac':'#E7E6E4'};background:${s5.draftUse[it.id]===k?'#FFF5EC':'#fff'};border-radius:12px;margin-bottom:8px;cursor:pointer">
-          <input type="radio" name="p5Purpose" value="${k}" ${s5.draftUse[it.id]===k?'checked':''} style="accent-color:#EB9A59;margin-top:3px">
-          <span style="font-size:13px;color:var(--t1);font-weight:600">${esc(label)}<small style="display:block;font-weight:400;font-size:11px;color:var(--t3);margin-top:3px">${k==='GENERAL'?'参与家庭通用资金调配，是否变现由方案比较决定':k==='NONE'?'保留估值，但不作为规划资金来源':'专款专用，仅计入对应目标的资金安排'}</small></span>
-        </label>`).join('')}
+      <div class="sheet-bd" style="padding:0 0 8px">
+        <p class="muted" style="margin:0;padding:12px 16px 8px">${esc(it.name)} · ${wan(it.valueWan)}</p>
+        <div class="pick-list">
+          ${it.choices.map(([k, label]) => `<button type="button" class="pick-row" role="radio" aria-checked="${s5.draftUse[it.id]===k ? 'true' : 'false'}" data-p5-choice="${k}">
+            <span class="pick-main"><strong>${esc(label)}</strong><small>${k==='GENERAL'?'参与家庭通用资金调配，是否变现由方案比较决定':k==='NONE'?'保留估值，但不作为规划资金来源':'专款专用，仅计入对应目标的资金安排'}</small></span>
+            <span class="pick-tick">${s5.draftUse[it.id]===k ? '✓' : ''}</span>
+          </button>`).join('')}
+        </div>
       </div>
-      <div class="sheet-ft"><button type="button" class="btn btn-p btn-full" data-p5-sapply>确定</button></div>
     </div></div>`;
   }
   if (s5.modal) {
@@ -2188,11 +2300,9 @@ document.getElementById('p5Body').addEventListener('click', e => {
 });
 document.getElementById('p5OvlRoot').addEventListener('click', e => {
   if (e.target.closest('[data-p5-sclose]') || (e.target.hasAttribute('data-p5-sbg'))) { s5.selId = null; renderP5Overlays(); return; }
-  if (e.target.closest('[data-p5-sapply]')) {
-    if (s5.selId) {
-      const checked = document.querySelector('input[name="p5Purpose"]:checked');
-      if (checked) s5.draftUse[s5.selId] = checked.value;
-    }
+  const ch = e.target.closest('[data-p5-choice]');
+  if (ch && s5.selId) {
+    s5.draftUse[s5.selId] = ch.dataset.p5Choice;
     s5.selId = null; renderP5(); return;
   }
   const act = e.target.closest('[data-p5-mact]');
@@ -2275,11 +2385,11 @@ function renderP6() {
   if (s6.view === 'history') {
     body.innerHTML = s6.history.map(h => {
       const badge = h.tag === 'live' ? `<span class="arch-badge">追踪中</span>` : h.tag === 'saved' ? `<span class="arch-badge grey">已保存，未追踪</span>` : `<span class="arch-badge grey">已结束追踪</span>`;
-      return `<section class="card" style="margin-bottom:10px">
+      return `<section class="card" role="button" tabindex="0" data-p6-open-arch="${h.id}" aria-label="查看${h.month}报告" style="margin-bottom:10px">
         <div class="track-top"><strong>${h.month}</strong>${badge}</div>
         <div class="kv-row" style="margin-top:6px"><span>${h.dateLabel}</span><b class="num" style="font-size:14px">${pct(h.cov)}</b></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
-          ${h.tag === 'live' ? `<button type="button" class="tiny" data-p6-nodel title="生效报告不可删除" style="color:var(--t4)">生效报告不可删除 ?</button>` : `<button type="button" style="font-size:11.5px;color:var(--danger);font-weight:600" data-p6-del="${h.id}">删除报告</button>`}
+          ${h.tag === 'live' ? `<button type="button" class="tiny" data-p6-nodel title="生效报告不可删除" style="color:var(--t4);min-height:36px">生效报告不可删除 ?</button>` : `<button type="button" style="font-size:12.5px;color:var(--danger);font-weight:600;min-height:36px;padding:0 4px" data-p6-del="${h.id}">删除报告</button>`}
           <button type="button" class="cmp-link" data-p6-open-arch="${h.id}">查看报告 ›</button>
         </div>
       </section>`;
@@ -2301,8 +2411,8 @@ function renderP6() {
       </div>
       <div id="trendWrap">${trendSvg(series)}</div>
       <div class="tiny" style="margin-top:5px" id="trendHint">按住或点击图中对应区域读取数值 · 左轴覆盖率（%）</div>
-      <details style="margin-top:8px;padding-top:8px;border-top:1px solid #F2F1EF">
-        <summary style="font-size:12px;color:var(--t3);cursor:pointer">覆盖率记录 <span style="float:right;color:var(--t4)">近 6 个月 ›</span></summary>
+      <details class="disc">
+        <summary><span style="color:var(--t3)">覆盖率记录 <span class="tiny" style="margin-left:4px">近 6 个月</span></span><span class="chev">›</span></summary>
         ${series.map((v, i) => `<div class="kv-row" style="padding:5px 0;font-size:11.5px"><span>${TREND_MONTHS[i]}</span><b class="num">${pct(v)}</b></div>`).reverse().join('')}
       </details>
     </section>
@@ -2316,7 +2426,7 @@ function renderP6() {
         ['a1','核对本月教育定投与备款','1.0 万','按确认时的教育预算与缴费月份执行'],
         ['a2','月末核对安全垫余额',wan(cushionWan(state.trackedRun ? state.trackedRun.params : state.params)),'不足部分优先用当月结余与到期款补足'],
         ['a3','检查持仓期限与风险档','C3 内','用款临近的组合按规则降档，不必等复核月']
-      ].map(t => `<div class="task-row ${s6.checks[t[0]] ? 'is-done' : ''}"><label><input type="checkbox" data-p6-check="${t[0]}" ${s6.checks[t[0]] ? 'checked' : ''}><strong style="font-weight:600">${t[1]}</strong><b class="num">${t[2]}</b></label><p>${t[3]}</p></div>`).join('')}
+      ].map(t => `<button type="button" class="task-row ${s6.checks[t[0]] ? 'is-done' : ''}" role="checkbox" aria-checked="${!!s6.checks[t[0]]}" data-p6-check="${t[0]}"><span class="mcheck"></span><span class="task-main"><span class="task-head"><strong>${t[1]}</strong><b class="num">${t[2]}</b></span><span class="task-why">${t[3]}</span></span></button>`).join('')}
     </section>
   `;
   dock.innerHTML = `<button type="button" class="btn btn-s" data-p6-replan>重新智算</button><button type="button" class="btn btn-p" data-p6-open-report="goals">查看报告</button>`;
@@ -2409,6 +2519,14 @@ document.getElementById('p6Body').addEventListener('click', e => {
     s6.archiveItem = s6.history.find(h => h.id === ar.dataset.p6OpenArch);
     s6.subModal = 'archiveInfo'; renderP6Overlays(); return;
   }
+  const ck = e.target.closest('[data-p6-check]');
+  if (ck) {
+    const id = ck.dataset.p6Check;
+    s6.checks[id] = !s6.checks[id];
+    ck.classList.toggle('is-done', !!s6.checks[id]);
+    ck.setAttribute('aria-checked', s6.checks[id] ? 'true' : 'false');
+    return;
+  }
   const svg = e.target.closest('[data-p6-plot]');
   if (svg) { p6PickTrend(e, svg); return; }
 });
@@ -2420,14 +2538,6 @@ document.getElementById('p6Body').addEventListener('pointerdown', e => {
 document.addEventListener('pointermove', e => { if (p6Dragging) p6PickTrend(e, null); });
 document.addEventListener('pointerup', () => { p6Dragging = false; });
 document.addEventListener('pointercancel', () => { p6Dragging = false; });
-document.getElementById('p6Body').addEventListener('change', e => {
-  const c = e.target.closest('[data-p6-check]');
-  if (c) {
-    s6.checks[c.dataset.p6Check] = c.checked;
-    const row = c.closest('.task-row');
-    if (row) row.classList.toggle('is-done', c.checked);
-  }
-});
 function p6PickTrend(e, svg) {
   const el = svg || document.querySelector('#p6Body [data-p6-plot]');
   if (!el) return;
@@ -2590,6 +2700,15 @@ document.addEventListener('keydown', e => {
   s5.selId = null; s5.modal = false; renderP5Overlays();
   s6.subModal = null; renderP6Overlays();
   document.querySelectorAll('.js-share-local').forEach(x => x.remove());
+});
+// 非原生按钮的自定义控件支持 Enter / Space 触发
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const t = e.target;
+  if (t && t.matches && t.matches('[role="button"]:not(button), [role="checkbox"]:not(button)')) {
+    e.preventDefault();
+    t.click();
+  }
 });
 
 
