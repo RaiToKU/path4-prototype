@@ -1922,6 +1922,8 @@ document.getElementById('p4OvlRoot').addEventListener('click', e => {
   const dlOne = e.target.closest('[data-p4-dl-one]');
   if (dlOne) { downloadOneShareImage(+dlOne.dataset.p4DlOne); return; }
   if (e.target.closest('[data-p4-share-regen]')) { s4.shareImgs = null; s4.zoomIdx = null; renderP4Overlays(); return; }
+  const pv = e.target.closest('[data-p4-pv-page]');
+  if (pv) { s4.pvIdx = +pv.dataset.p4PvPage; renderP4Overlays(); return; }
   const zm = e.target.closest('[data-p4-zoom]');
   if (zm) { s4.zoomIdx = +zm.dataset.p4Zoom; renderP4Overlays(); return; }
   if (e.target.closest('[data-p4-zoom-close]') || (e.target.classList.contains('ovl') && e.target.hasAttribute('data-p4-zoombg'))) { s4.zoomIdx = null; renderP4Overlays(); return; }
@@ -1957,7 +1959,15 @@ function renderP4Overlays() {
         </div>
         <div class="pbody" style="padding-top:6px">
           <p class="tiny" style="text-align:center;margin:0">${s4.shareImgs ? (s4.canNativeShare ? '已生成高清长图，可系统分享或长按图片保存' : '已生成高清长图，点击保存下载，也可长按图片保存') : (s4.sharePart === 'goals' ? '共 1 张长图 · 含目标达成' : '共 2 张长图 · 追加行动方案')}</p>
-          ${s4.shareImgs ? s4.shareImgs.map((src, i) => `<div style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:8px 10px;margin-top:8px;border:1px solid #ECEBEE"><img src="${src}" data-p4-zoom="${i}" alt="第 ${i + 1} 张缩略图" style="width:64px;height:116px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid #EFEFEF;flex:none;background:#fff"><div style="flex:1;min-width:0"><p style="margin:0 0 3px;font-size:13px;font-weight:600;color:var(--t1)">第 ${i + 1} 张 · ${i === 0 ? '目标达成' : '行动方案'}</p><p class="tiny" style="margin:0 0 6px">点图看大图，长按可保存</p><button type="button" class="cmp-link" data-p4-dl-one="${i}">下载本张</button></div></div>`).join('') : ''}
+          ${s4.shareImgs ? (() => {
+            const idx = Math.min(s4.pvIdx || 0, s4.shareImgs.length - 1);
+            const src = s4.shareImgs[idx];
+            return `
+              ${s4.shareImgs.length > 1 ? `<div class="p3-sw" style="margin-top:8px"><button type="button" data-p4-pv-page="0" aria-pressed="${idx === 0}">第 1 张 · 目标达成</button><button type="button" data-p4-pv-page="1" aria-pressed="${idx === 1}">第 2 张 · 行动方案</button></div>` : ''}
+              <div style="width:236px;max-width:88%;margin:10px auto 4px;border-radius:12px;box-shadow:0 4px 16px rgba(20,21,24,.1);background:#fff"><img src="${src}" data-p4-zoom="${idx}" decoding="sync" loading="eager" alt="报告第 ${idx + 1} 张预览（点击查看大图）" style="display:block;width:100%;height:auto;cursor:zoom-in"></div>
+              <p class="tiny" style="text-align:center;margin:4px 0 6px;color:var(--t3)">点击图片查看大图或保存到本地</p>
+            `;
+          })() : ''}
           ${s4.shareImgs ? '' : `<div class="share-page">
             <div class="share-brand"><strong style="color:#9c5626">多闻 · 智算报告</strong><span>2026年09月 · 测算日 2026-08-31</span></div>
             <div class="center-cov" style="padding-top:2px">规划覆盖率 <strong>${pct(r.cov)}</strong></div>
@@ -1984,7 +1994,7 @@ function renderP4Overlays() {
   if (s4.zoomIdx !== null && s4.zoomIdx !== undefined && s4.shareImgs && s4.shareImgs[s4.zoomIdx]) {
     h += `<div class="ovl" style="background:rgba(20,21,24,.88);z-index:60;display:flex;flex-direction:column;padding:12px" data-p4-zoombg>
       <div style="display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:8px"><span style="font-size:12px">第 ${s4.zoomIdx + 1} 张 · 点空白处关闭</span><button type="button" style="color:#fff;font-size:22px;line-height:1;padding:4px 8px" data-p4-zoom-close aria-label="关闭大图">×</button></div>
-      <div style="flex:1;overflow-y:auto;border-radius:10px"><img src="${s4.shareImgs[s4.zoomIdx]}" style="width:100%;display:block;border-radius:10px" alt="大图预览"></div>
+      <div style="flex:1;overflow-y:auto;border-radius:10px"><img src="${s4.shareImgs[s4.zoomIdx]}" decoding="sync" loading="eager" style="width:100%;display:block" alt="大图预览"></div>
       <button type="button" class="btn btn-p btn-full" style="margin-top:10px;flex:none" data-p4-dl-one="${s4.zoomIdx}">保存这张图片</button>
     </div>`;
   }
@@ -2764,8 +2774,9 @@ async function generateShareImages() {
   try {
     s4.canNativeShare = !!(navigator.canShare && pages.every((p, i) => navigator.canShare({ files: [new File([blobs[i]], `智算报告-${i + 1}.png`, { type: 'image/png' })] })));
   } catch (e) { s4.canNativeShare = false; }
-  await Promise.all(s4.shareImgs.map(src => new Promise(r => { const im = new Image(); im.onload = r; im.onerror = r; im.src = src; })));
+  s4.pvIdx = 0;
   renderP4Overlays();
+  s4.shareImgs.forEach(src => { const im = new Image(); im.src = src; });
 }
 function downloadOneShareImage(i) {
   if (!s4.shareBlobs || !s4.shareBlobs[i]) return;
